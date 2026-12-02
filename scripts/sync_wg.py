@@ -21,6 +21,9 @@ COORD_FIXES = {
     'taoyuan-zhongli-zhongyuan': (24.9624549, 121.2322687),
 }
 
+# sitemap 沒收錄、但官網已開幕的分店(2026-12 補:桃園八德、桃園藝文、新北板橋華江)
+EXTRA_SLUGS = ['taoyuan-bade', 'taoyuan-yiwen', 'new-taipei-banqiao-huajiang']
+
 def get(url, timeout=30):
     req = urllib.request.Request(url, headers=UA)
     return urllib.request.urlopen(req, timeout=timeout).read().decode('utf-8', errors='ignore')
@@ -44,9 +47,18 @@ def fetch_club(slug):
             la, lo = COORD_FIXES[slug]
         else:
             c = re.search(r'@(2[0-5]\.\d+),(12[0-2]\.\d+)', h)
-            if not c:
-                return None
-            la, lo = float(c.group(1)), float(c.group(2))
+            if c:
+                la, lo = float(c.group(1)), float(c.group(2))
+            else:
+                # 新店常只給 maps.app.goo.gl 短連結:跟著轉址,從最終網址取 !3d/!4d 或 @lat,lng
+                s_m = re.search(r'https://maps\.app\.goo\.gl/[A-Za-z0-9]+', h)
+                if not s_m:
+                    return None
+                final = urllib.request.urlopen(urllib.request.Request(s_m.group(0), headers=UA), timeout=30).geturl()
+                c = re.search(r'!3d(2[0-5]\.\d+)!4d(12[0-2]\.\d+)', final) or re.search(r'@(2[0-5]\.\d+),(12[0-2]\.\d+)', final)
+                if not c:
+                    return None
+                la, lo = float(c.group(1)), float(c.group(2))
         return {'n': wgname(h1, slug), 't': t, 'a': addr_m.group(0), 'la': round(la, 6), 'lo': round(lo, 6)}
     except Exception as e:
         print(f'  warn {slug}: {e}', file=sys.stderr)
@@ -54,7 +66,10 @@ def fetch_club(slug):
 
 def main():
     sitemap = get(f'{BASE}/sitemap.xml', timeout=60)
-    slugs = sorted(set(re.findall(r'/find-a-club/([A-Za-z0-9-]+)', sitemap)))
+    slugs = set(re.findall(r'/find-a-club/([A-Za-z0-9-]+)', sitemap))
+    # 官網 sitemap 會漏掉新開幕分店(列表頁是動態載入,抓不到),新店需手動補在 EXTRA_SLUGS
+    slugs |= set(EXTRA_SLUGS)
+    slugs = sorted(slugs)
     print(f'sitemap slugs: {len(slugs)}')
     if len(slugs) < 100:
         print('異常:slug 數量過少,中止'); sys.exit(1)
