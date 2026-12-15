@@ -49,6 +49,50 @@ label.it.on .tx small{text-decoration:none}
 <main id="app"></main>
 <script>
 const D=[
+{stage:'現況與規則（更新 2026-12-14）',note:'目前 Lv.97、Rating 15.87、P 點 124 pt｜挑戰門一律選綠譜（BASIC）｜一道只能挑戰一次門，門一開就挑戰，不要囤｜前 6 道門已免地圖，只做解放條件；NEW、SUN、LUMINOUS、VERSE 仍要完走地圖門才會出現'},
+{id:'now',t:'已備齊',s:'現況確認',items:[
+ ['12 首條件歌已加我的最愛','最愛共 13 首，含原本的 elegante',1],
+ ['淀川沙音瑠 頭／服／書包 三件套已裝上','原本就全有，未花 P 點',1]]},
+{id:'gates',t:'10 道門進度',items:[
+ ['ORIGIN 門'],['AIR 門'],['STAR 門'],['AMAZON 門'],['CRYSTAL 門','已通關',1],['PARADISE 門'],
+ ['NEW 門','要先完走地圖'],['SUN 門','要先完走地圖'],['LUMINOUS 門','要先完走地圖'],['VERSE 門','要先完走地圖']]},
+{stage:'階段 1：拿観音寺にこる（約 5 道）'},
+{id:'s1a',t:'STAR エリア3 地圖',s:'155 格，可直接選，不用跑エリア1、2',items:[
+ ['地圖選 VERSE ep. STAR エリア3'],
+ ['打 STAR 版本 ORIGINAL 歌','每首地圖 +1 格加成'],
+ ['跑圖 50%','約 78 格'],['走到終點','155 格']]},
+{id:'s1b',t:'課題曲 → 取得にこる',s:'',items:[
+ ['課題曲資料夾打 Challenger!!（MAS 14）'],
+ ['拿到「観音寺 にこる／Mermaid♡Moment」'],
+ ['全程裝備にこる']]},
+{id:'s1c',t:'練到 RANK 15',s:'約 68 首經驗，後面條件歌都算',note:'升到 15 自動拿稱號「ポートレイトマフィア」，稱號不用裝備，STAR 門就開了',items:[
+ ['練 17 首','約 25%'],['練 34 首','約 50%'],['練 51 首','約 75%'],['練 68 首，RANK 升到 15'],
+ ['拿到稱號「ポートレイトマフィア」'],['STAR 門開啟']]},
+{stage:'階段 2：AMAZON＋PARADISE（約 4 道）'},
+{id:'s2a',t:'第 1 道',s:'我的最愛資料夾',items:[
+ ['Climax（MAS 15）'],['Killing Rhythm（MAS 15）'],['第 3 首隨意']]},
+{id:'s2b',t:'第 2 道',s:'Linked VERSE 資料夾',items:[
+ ['挑戰 OUTRAGE（MAS 15）','綠譜'],['幻想即興曲（MAS 15）'],['≠彡"/了→（MAS 15）']]},
+{id:'s2c',t:'第 3 道',s:'',items:[
+ ['怒槌（MAS 15）','同時算 ORIGIN'],['封焔の135秒（MAS 15）'],['Rebellion（MAS 15）','重打保險']]},
+{id:'s2d',t:'第 4 道',s:'',items:[
+ ['挑戰 創（MAS 15+）','綠譜'],['ORIGIN 30 首：第 1 首','開始打'],['ORIGIN 30 首：第 2 首']]},
+{stage:'階段 3：ORIGIN 30 首（約 10 道）',note:'版本資料夾切 CHUNITHM、排序切ジャンル順，ORIGINAL 區依序打，難度不限（趕時間綠譜最快）｜怒槌已在階段 2 打過可跳過'},
+{id:'o1',t:'ORIGIN 1～5',s:'',items:[['Invitation 11+'],['ＧＯ！ＧＯ！ラブリズム♥ 11+'],['Theme of SeelischTact 12'],['Infantoon Fantasy 13'],['Counselor 12']]},
+{id:'o2',t:'ORIGIN 6～10',s:'',items:[['Guilty 12+'],['幾四音-Ixion- 12'],['Grab your sword 10'],['My First Phone 14'],['今ぞ♡崇め奉れ☆オマエらよ！！ 14']]},
+{id:'o3',t:'ORIGIN 11～15',s:'',items:[['Anemone 11'],['リリーシア 11'],['砂漠のハンティングガール♡ 12+'],['昵懇レファレンス 11+'],['Teriqma 13+']]},
+{id:'o4',t:'ORIGIN 16～20',s:'',items:[['After the rain 12'],['The ether 13'],['We Gonna Journey 14'],['overcome 11'],['Memories of Sun and Moon 13+']]},
+{id:'o5',t:'ORIGIN 21～25',s:'',items:[['luna blu 14+'],['閃鋼のブリューナク 14+'],['Gate of Fate 14+'],['こころここから 10'],['The wheel to the right 14']]},
+{id:'o6',t:'ORIGIN 26～30',s:'',items:[['Alma 14'],['STAR 13+'],['Tango Rouge 14+'],['Gustav Battle 14'],['怒槌 15','階段 2 已打可跳過']]},
+{id:'o7',t:'ORIGIN 門',s:'30 首打完後下一道',items:[['挑戰 神鳴（MAS 15+）','綠譜']]},
+{stage:'階段 4：AIR 段位（約 9 道）＋ STAR',note:'到這裡 6 道門全通，約 28 道'},
+{id:'s4a',t:'段位認定 CLASS I',s:'EXTRA 除外，約 8 個課程，一個一道',items:[
+ ['段位認定選 CLASS I（EXTRA 除外）'],
+ ['COURSE 1 完走'],['COURSE 2 完走'],['COURSE 3 完走'],['COURSE 4 完走'],['COURSE 5 完走'],['COURSE 6 完走'],['COURSE 7 完走'],['COURSE 8 完走','課程數約 8，以遊戲實際為準']]},
+{id:'s4b',t:'挑戰門',s:'',items:[
+ ['完走後下一道挑戰 Tru\'nembra（MAS 15+）','綠譜'],
+ ['にこる RANK 15 後，找空檔挑戰 Everything Will Be One（MAS 15）','綠譜'],
+ ['確認前 6 道門全通']]},
 {stage:'階段 5：地圖四張（約 135 道，由新到舊跑）',note:'跑圖用一般模式（一道 3 首、約 33 格）｜打對應版本 ORIGINAL 歌每首 +1 格｜NEW 地圖若等到緩和可再省約 51 道'},
 {id:'verse',t:'VERSE ep. VERSE',s:'915 格｜約 28 道',items:[
  ['確認三件套已穿著、地圖選 VERSE ep. VERSE'],
@@ -100,15 +144,18 @@ const D=[
 ];
 const K='yentool-chunithm-v1';
 let st={},hide=false;
-try{const o=JSON.parse(localStorage.getItem(K)||'{}');st=o.c||{};hide=!!o.h}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify({c:st,h:hide}))}catch(e){}};
+let sd={};
+try{const o=JSON.parse(localStorage.getItem(K)||'{}');st=o.c||{};hide=!!o.h;sd=o.s||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({c:st,h:hide,s:sd}))}catch(e){}};
+function seed(){D.forEach(g=>g.items&&g.items.forEach((it,i)=>{const id=g.id+'.'+i;if(it[2]&&!sd[id]){sd[id]=1;st[id]=1}}));save()}
+seed();
 const app=document.getElementById('app');
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 let total=0;const groups=[];
 D.forEach(g=>{
   if(g.stage){app.insertAdjacentHTML('beforeend',`<div class="stage">${esc(g.stage)}</div>`+(g.note?`<div class="note">${esc(g.note)}</div>`:''));return}
   const d=document.createElement('details');d.open=true;
-  let h=`<summary><div class="gt">${esc(g.t)}<small>${esc(g.s||'')}</small></div><div class="cnt"></div></summary>`;
+  let h=`<summary><div class="gt">${esc(g.t)}${g.s?`<small>${esc(g.s)}</small>`:''}</div><div class="cnt"></div></summary>`;
   if(g.note)h+=`<div class="gn">${esc(g.note)}</div>`;
   const ids=[];
   g.items.forEach((it,i)=>{const id=g.id+'.'+i;ids.push(id);total++;
@@ -129,7 +176,7 @@ function render(){
 }
 app.addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked)st[id]=1;else delete st[id];save();render()});
 document.getElementById('tg').onclick=()=>{hide=!hide;save();render()};
-document.getElementById('rs').onclick=()=>{if(confirm('確定要全部重置？')){st={};save();render()}};
+document.getElementById('rs').onclick=()=>{if(confirm('確定要全部重置？')){st={};sd={};seed();render()}};
 render();
 </script>
 </body>
