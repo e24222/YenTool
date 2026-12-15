@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CHUNITHM 清單</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#111;--bg2:#1c1c1e;--bg3:#2c2c2e;--text:#f0f0f0;--text2:#999;--text3:#555;--accent:#f0a030;--green:#34c759;--border:rgba(255,255,255,.09);--radius:12px}
+@media(prefers-color-scheme:light){:root{--bg:#f2f2f7;--bg2:#fff;--bg3:#e5e5ea;--text:#111;--text2:#666;--text3:#aaa;--border:rgba(0,0,0,.1)}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:80px;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:.5px solid var(--border);padding:12px 16px 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:22px;font-weight:600}
+.btns{display:flex;gap:12px}
+.btns button{background:none;border:none;color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit}
+.bar{height:8px;background:var(--bg3);border-radius:4px;margin-top:10px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.sum{font-size:13px;color:var(--text2);margin-top:6px}
+main{padding:12px;max-width:720px;margin:0 auto}
+.stage{font-size:18px;font-weight:700;margin:18px 2px 8px;color:var(--accent)}
+.note{font-size:14px;color:var(--text2);background:var(--bg3);border-radius:8px;padding:8px 12px;margin-bottom:10px;line-height:1.6}
+details{background:var(--bg2);border:.5px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+.gt{font-size:17px;font-weight:600;line-height:1.4}
+.gt small{display:block;font-size:13px;font-weight:400;color:var(--text2);margin-top:2px}
+.cnt{font-size:14px;color:var(--text2);white-space:nowrap}
+.cnt.done{color:var(--green);font-weight:600}
+.gn{font-size:14px;color:var(--text2);padding:0 16px 8px;line-height:1.6}
+label.it{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-top:.5px solid var(--border);cursor:pointer}
+label.it input{width:22px;height:22px;margin-top:1px;flex:none;accent-color:var(--green)}
+.tx{font-size:16px;line-height:1.5}
+.tx small{display:block;font-size:13px;color:var(--text2);margin-top:2px}
+label.it.on .tx{color:var(--text3);text-decoration:line-through}
+label.it.on .tx small{text-decoration:none}
+.hide-done label.it.on{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>CHUNITHM 清單</h1>
+    <div class="btns"><button id="tg">隱藏已完成</button><button id="rs">重置</button></div>
+  </div>
+  <div class="bar"><i id="pb"></i></div>
+  <div class="sum" id="sm"></div>
+</header>
+<main id="app"></main>
+<script>
+const D=[
+{stage:'階段 5：地圖四張（約 135 道，由新到舊跑）',note:'跑圖用一般模式（一道 3 首、約 33 格）｜打對應版本 ORIGINAL 歌每首 +1 格｜NEW 地圖若等到緩和可再省約 51 道'},
+{id:'verse',t:'VERSE ep. VERSE',s:'915 格｜約 28 道',items:[
+ ['確認三件套已穿著、地圖選 VERSE ep. VERSE'],
+ ['一般模式跑圖 25%','約 229 格'],['一般模式跑圖 50%','約 458 格'],['一般模式跑圖 75%','約 686 格'],['地圖走完 100%','915 格'],
+ ['POPULAR SONGS 資料夾：メッちゅう殴打 14','從版本資料夾打不算'],
+ ['POPULAR SONGS 資料夾：Theatore Creatore 14','從版本資料夾打不算'],
+ ['POPULAR SONGS 資料夾：Crossmythos Rhapsodia 15+','從版本資料夾打不算'],
+ ['挑戰「月葬」MAS 15+','綠譜']]},
+{id:'lum',t:'VERSE ep. LUMINOUS',s:'825 格｜約 25 道',items:[
+ ['確認三件套已穿著、地圖選 VERSE ep. LUMINOUS'],
+ ['一般模式跑圖 25%','約 206 格'],['一般模式跑圖 50%','約 413 格'],['一般模式跑圖 75%','約 619 格'],['地圖走完 100%','825 格']]},
+{id:'lsa',t:'Secret Area：LUMINOUS',s:'265 格｜約 8 道',note:'加成歌是 SUN 版本，別打錯',items:[
+ ['選對 Secret Area：LUMINOUS，確認加成歌為 SUN 版本'],
+ ['一般模式跑圖 25%','約 66 格'],['一般模式跑圖 50%','約 133 格'],['一般模式跑圖 75%','約 199 格'],['地圖走完 100%','265 格'],
+ ['挑戰「Phantom Crisis」MAS 15+','綠譜']]},
+{id:'sun',t:'VERSE ep. SUN',s:'765 格｜約 23 道',note:'Stardust:RAY、Mutation 等為國際版，一般遊玩即可，已加我的最愛',items:[
+ ['確認三件套已穿著、地圖選 VERSE ep. SUN'],
+ ['一般模式跑圖 25%','約 191 格'],['一般模式跑圖 50%','約 383 格'],['一般模式跑圖 75%','約 574 格'],['地圖走完 100%','765 格'],
+ ['一般模式：I\'m so Happy 13+'],['一般模式：RELOAD 14'],['一般模式：U&iVERSE -銀河鸞翔- 14'],['一般模式：Mutation 15'],['一般模式：Stardust:RAY 15'],
+ ['挑戰「Sweet & Sour」MAS 15+','綠譜']]},
+{id:'new',t:'VERSE ep. NEW',s:'1685 格｜約 51 道，最長，放最後等緩和',items:[
+ ['確認三件套已穿著、地圖選 VERSE ep. NEW'],
+ ['每道第一首確認裝備判定有跳出','看每道第一首'],
+ ['一般模式跑圖 25%','約 421 格'],['一般模式跑圖 50%','約 843 格'],['一般模式跑圖 75%','約 1264 格'],['地圖走完 100%','1685 格'],
+ ['跑完後任意打一首，觸發條件'],
+ ['挑戰「轆轤首」MAS 15','綠譜']]},
+{stage:'階段 6：收尾（約 3 道）',note:'階段 1～4 先做完就有 6 道門｜不等地圖緩和總計約 165 道'},
+{id:'xv',t:'X-VERSE《YOUNITHM》',s:'10 道門全通後',items:[
+ ['確認 10 道門全通'],
+ ['挑戰 X-VERSE《YOUNITHM》MAS 15+／ULT 15+','綠譜'],
+ ['確認解鎖 PANDORA PARADOXXX 15+'],['確認解鎖 μ3 15+']]},
+{id:'ex',t:'Secret AREA：MUSIC GAME EX',s:'下一道完走',items:[
+ ['下一道完走 Secret AREA：MUSIC GAME EX']]},
+{id:'re',t:'RE:VERSE → UNIVERSE',s:'最後一關',items:[
+ ['選 X-VERSE 門，按 CHANGE MESSAGE 切成 RE:VERSE'],
+ ['RE:VERSE 打完，Link GAUGE 剩 20% 以上','綠譜，未達標不算通關'],
+ ['自動進 UNIVERSE《Melodiniq》MAS 15+／ULT 16','綠譜'],
+ ['接播 Linked Tune MAS 13+'],
+ ['拿到 Uni 角色'],['拿到 Uni 系統語音']]},
+{stage:'換回原本企鵝配置',note:'換三件套時只動了頭、服、書包；臉、手持物、膚色沒動'},
+{id:'pg',t:'企鵝配置還原',s:'要換回的 3 項',items:[
+ ['頭：エヴァ・ドミナンスXIIの頭'],
+ ['服：レア・エ・フラータの服'],
+ ['背部（書包）：戦場の丘']]},
+{id:'pc',t:'確認沒動的 3 項',s:'核對即可',items:[
+ ['臉：ロト・トゥエルヴの眼帯'],
+ ['手持物：武士の刀'],
+ ['膚色：犬']]}
+];
+const K='yentool-chunithm-v1';
+let st={},hide=false;
+try{const o=JSON.parse(localStorage.getItem(K)||'{}');st=o.c||{};hide=!!o.h}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({c:st,h:hide}))}catch(e){}};
+const app=document.getElementById('app');
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let total=0;const groups=[];
+D.forEach(g=>{
+  if(g.stage){app.insertAdjacentHTML('beforeend',`<div class="stage">${esc(g.stage)}</div>`+(g.note?`<div class="note">${esc(g.note)}</div>`:''));return}
+  const d=document.createElement('details');d.open=true;
+  let h=`<summary><div class="gt">${esc(g.t)}<small>${esc(g.s||'')}</small></div><div class="cnt"></div></summary>`;
+  if(g.note)h+=`<div class="gn">${esc(g.note)}</div>`;
+  const ids=[];
+  g.items.forEach((it,i)=>{const id=g.id+'.'+i;ids.push(id);total++;
+    h+=`<label class="it"><input type="checkbox" data-id="${id}"><span class="tx">${esc(it[0])}${it[1]?`<small>${esc(it[1])}</small>`:''}</span></label>`});
+  d.innerHTML=h;app.appendChild(d);groups.push({d,ids});
+});
+function render(){
+  let n=0;
+  groups.forEach(({d,ids})=>{
+    let c=0;
+    ids.forEach(id=>{const on=!!st[id];if(on)c++;const cb=d.querySelector(`[data-id="${id}"]`);cb.checked=on;cb.parentElement.classList.toggle('on',on)});
+    n+=c;const el=d.querySelector('.cnt');el.textContent=c+' / '+ids.length;el.classList.toggle('done',c===ids.length);
+  });
+  document.getElementById('pb').style.width=(n/total*100)+'%';
+  document.getElementById('sm').textContent=`已完成 ${n} / ${total} 項（${Math.round(n/total*100)}%）`;
+  app.classList.toggle('hide-done',hide);
+  document.getElementById('tg').textContent=hide?'顯示已完成':'隱藏已完成';
+}
+app.addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked)st[id]=1;else delete st[id];save();render()});
+document.getElementById('tg').onclick=()=>{hide=!hide;save();render()};
+document.getElementById('rs').onclick=()=>{if(confirm('確定要全部重置？')){st={};save();render()}};
+render();
+</script>
+</body>
+</html>
