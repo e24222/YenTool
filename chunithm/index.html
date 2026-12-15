@@ -41,7 +41,7 @@ label.it.on .tx small{text-decoration:none}
 <header>
   <div class="top">
     <h1>CHUNITHM 清單</h1>
-    <div class="btns"><button id="tg">隱藏已完成</button><button id="rs">重置</button></div>
+    <div class="btns"><button id="lg" style="display:none">登入同步</button><button id="tg">隱藏已完成</button><button id="rs">重置</button></div>
   </div>
   <div class="bar"><i id="pb"></i></div>
   <div class="sum" id="sm"></div>
@@ -143,12 +143,20 @@ const D=[
  ['膚色：犬']]}
 ];
 const K='yentool-chunithm-v1';
-let st={},hide=false;
-let sd={};
-try{const o=JSON.parse(localStorage.getItem(K)||'{}');st=o.c||{};hide=!!o.h;sd=o.s||{}}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify({c:st,h:hide,s:sd}))}catch(e){}};
-function seed(){D.forEach(g=>g.items&&g.items.forEach((it,i)=>{const id=g.id+'.'+i;if(it[2]&&!sd[id]){sd[id]=1;st[id]=1}}));save()}
-seed();
+/* 同步：Firebase（與健身課表同一專案、Google 登入）
+   資料存在 workout/_chunithm（底線開頭，健身課表會自動忽略），內容 { data: JSON字串 }
+   data = { items: { 項目id: [0或1, 最後修改毫秒] } }，以項目為單位誰新用誰（last-write-wins）。 */
+const FIREBASE_CONFIG={apiKey:"AIzaSyA_Z9EBIaiFfatRv98MOK9AWXs4pgtWUNM",authDomain:"alpha-f914f.firebaseapp.com",projectId:"alpha-f914f",storageBucket:"alpha-f914f.firebasestorage.app",messagingSenderId:"474296722006",appId:"1:474296722006:web:b5d470c6826227443591f7"};
+const FB_BASE='https://www.gstatic.com/firebasejs/11.10.0/';
+let st={},ts={},pd={},sd={},hide=false,_fb=null,_timer=null,syncState='off';
+try{const o=JSON.parse(localStorage.getItem(K)||'{}');st=o.c||{};hide=!!o.h;sd=o.s||{};ts=o.t||{};pd=o.p||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({c:st,h:hide,s:sd,t:ts,p:pd}))}catch(e){}};
+const allIds=[];D.forEach(g=>g.items&&g.items.forEach((it,i)=>allIds.push([g.id+'.'+i,!!it[2]])));
+// 預設已勾的項目：只在從沒記錄過時補上，時間設最低，雲端有資料就以雲端為準
+allIds.forEach(([id,def])=>{if(def&&!sd[id]){sd[id]=1;if(!ts[id]){st[id]=1;ts[id]=1}}});
+// 舊版本機勾選沒有時間戳，補成最低值
+Object.keys(st).forEach(id=>{if(!ts[id])ts[id]=1});
+save();
 const app=document.getElementById('app');
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 let total=0;const groups=[];
@@ -173,11 +181,76 @@ function render(){
   document.getElementById('sm').textContent=`已完成 ${n} / ${total} 項（${Math.round(n/total*100)}%）`;
   app.classList.toggle('hide-done',hide);
   document.getElementById('tg').textContent=hide?'顯示已完成':'隱藏已完成';
+  const lg=document.getElementById('lg');
+  const u=_fb&&_fb.user;
+  lg.style.display=_fb?'':'none';
+  lg.textContent=!u?'登入同步':syncState==='syncing'?'☁️ 同步中…':syncState==='err'?'⚠️ 同步失敗':'✓ 已同步';
+  lg.title=u?('已登入：'+(u.email||'')+'（點一下登出）'):'登入 Google 後跨裝置同步';
 }
-app.addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked)st[id]=1;else delete st[id];save();render()});
+function touch(id,on){if(on)st[id]=1;else delete st[id];ts[id]=Date.now();save();render();schedule()}
+app.addEventListener('change',e=>{const id=e.target.dataset.id;if(id)touch(id,e.target.checked)});
 document.getElementById('tg').onclick=()=>{hide=!hide;save();render()};
-document.getElementById('rs').onclick=()=>{if(confirm('確定要全部重置？')){st={};sd={};seed();render()}};
+document.getElementById('rs').onclick=()=>{if(!confirm('確定要全部重置？（已登入的話所有裝置都會重置）'))return;
+  const now=Date.now();allIds.forEach(([id,def])=>{if(def)st[id]=1;else delete st[id];ts[id]=now});save();render();schedule()};
+
+function schedule(){clearTimeout(_timer);_timer=setTimeout(push,1200)}
+function parse(snap){try{return(JSON.parse(snap.data().data).items)||{}}catch(e){return{}}}
+function applyRemote(items){
+  let ch=false;
+  Object.keys(items).forEach(id=>{
+    if(!allIds.some(a=>a[0]===id))return;
+    const [v,t]=items[id];
+    if(t>(ts[id]||0)){if(v)st[id]=1;else delete st[id];ts[id]=pd[id]=t;ch=true}
+  });
+  return ch;
+}
+async function push(){
+  if(!_fb||!_fb.user)return;
+  const {db,fns}=_fb;
+  const dirty=Object.keys(ts).filter(id=>ts[id]>(pd[id]||0));
+  if(!dirty.length)return;
+  syncState='syncing';render();
+  try{
+    const ref=fns.doc(db,'workout','_chunithm');
+    const sent={};
+    await fns.runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+      const items=snap.exists()?parse(snap):{};
+      dirty.forEach(id=>{const cur=items[id];if(!cur||ts[id]>cur[1]){items[id]=[st[id]?1:0,ts[id]];sent[id]=ts[id]}else sent[id]=cur[1]});
+      tx.set(ref,{data:JSON.stringify({items}),updatedAt:Date.now()});
+    });
+    Object.keys(sent).forEach(id=>{pd[id]=Math.max(pd[id]||0,sent[id])});
+    save();syncState='ok';
+  }catch(e){syncState='err'}
+  render();
+}
+async function initFirebase(){
+  try{
+    const [app_,auth,fs]=await Promise.all([import(FB_BASE+'firebase-app.js'),import(FB_BASE+'firebase-auth.js'),import(FB_BASE+'firebase-firestore.js')]);
+    const a=app_.initializeApp(FIREBASE_CONFIG);
+    _fb={auth:auth.getAuth(a),db:fs.getFirestore(a),fns:{...auth,...fs},user:null,unsub:null};
+    auth.onAuthStateChanged(_fb.auth,user=>{
+      _fb.user=user;
+      if(_fb.unsub){_fb.unsub();_fb.unsub=null}
+      if(user){
+        syncState='syncing';render();
+        _fb.unsub=fs.onSnapshot(fs.doc(_fb.db,'workout','_chunithm'),snap=>{
+          if(snap.exists()&&applyRemote(parse(snap))){save()}
+          syncState='ok';render();schedule();
+        },()=>{syncState='err';render()});
+      }else{syncState='off'}
+      render();
+    });
+    render();
+  }catch(e){syncState='err'}
+}
+document.getElementById('lg').onclick=async()=>{
+  if(!_fb)return;
+  if(_fb.user){if(confirm('要登出同步嗎？'))await _fb.fns.signOut(_fb.auth);return}
+  try{await _fb.fns.signInWithPopup(_fb.auth,new _fb.fns.GoogleAuthProvider())}catch(e){alert('登入失敗：'+(e.code||e.message))}
+};
 render();
+initFirebase();
 </script>
 </body>
 </html>
