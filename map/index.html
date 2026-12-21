@@ -164,6 +164,7 @@ function labels(){
   const used=vis.map(({p})=>[p.x-13,p.y-32,p.x+13,p.y]);
   const hit=(a,c)=>a[0]<c[2]&&a[2]>c[0]&&a[1]<c[3]&&a[3]>c[1];
   vis.forEach(({s,p})=>{
+    if(s.m.wg){s.mk.unbindTooltip();return} // 健身房只留圖釘，避免畫面太亂；點圖釘仍可看名稱
     const w=ctx.measureText(s.n).width+24,h=30;let ok=null;
     for(const d in POS){
       const [ox,oy]=POS[d],x=p.x+ox,y=p.y+oy;
