@@ -265,9 +265,9 @@ $('loc').onclick=()=>{
 let spot=null;
 const km=m=>m<1000?Math.round(m/10)*10+' 公尺':(m/1000).toFixed(1)+' 公里';
 function nearest(at,gym){return shown.filter(s=>!!s.m.wg===gym).map(s=>({s,d:map.distance(at,[s.la,s.lo])})).sort((a,b)=>a.d-b.d)[0]}
-function spotPopup(name,addr,at){
+function spotPopup(name,addr,at,rough){
   const row=(t,x)=>x?`<div class="near">${t}：<b>${esc(x.s.n)}</b>（${km(x.d)}）</div>`:'';
-  return `<div class="pop"><strong>${esc(name)}</strong><div class="ad">${esc(addr)}</div>${row('最近機廳',nearest(at,false))}${row('最近健身房',nearest(at,true))}<div class="ad" style="margin:8px 0 0">直線距離，依目前篩選</div></div>`;
+  return `<div class="pop"><strong>${esc(name)}</strong><div class="ad">${esc(addr)}</div>${rough?'<div style="color:#fbbf24">⚠ 只找到相近的結果，請核對上面的地址</div>':''}${row('最近機廳',nearest(at,false))}${row('最近健身房',nearest(at,true))}<div class="ad" style="margin:8px 0 0">直線距離，依目前篩選</div></div>`;
 }
 async function findPlace(q){
   try{const g=await googleGeocode(q);if(g)return {...g,rough:g.partial||g.type==='APPROXIMATE'};return null}
@@ -284,9 +284,9 @@ $('find').onsubmit=async e=>{
     if(!g){toast('找不到「'+q+'」，試試加上縣市或完整地址');return}
     clearSpot();me=L.latLng(g.lat,g.lng);const at=me;
     spot=L.marker(at,{zIndexOffset:2000,title:q,icon:L.divIcon({className:'spot',iconSize:[30,30],iconAnchor:[15,36],popupAnchor:[0,-34]})}).addTo(map)
-      .bindPopup(()=>spotPopup(q,g.name,at),{maxWidth:290,minWidth:220});
+      .bindPopup(()=>spotPopup(q,g.name,at,g.rough),{maxWidth:290,minWidth:220});
     $('place').blur();map.setView(at,15,{animate:false});spot.openPopup();rows();
-    if(g.rough)toast('只找到大概位置，請確認地址是否正確');
+
   }catch(err){toast('暫時無法查詢，請稍後再試')}
   finally{$('findgo').disabled=false}
 };
