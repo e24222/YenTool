@@ -38,7 +38,7 @@ iframe[hidden]{display:none}
 const TABS=['radar','map'],KEY='yentool-arcade-tab',$=id=>document.getElementById(id);
 function show(k){
   TABS.forEach(t=>{const on=t===k,f=$('f-'+t),b=$('t-'+t);
-    if(on&&!f.hasAttribute('src'))f.src=f.dataset.src;
+    if(on&&!f.hasAttribute('src'))f.src=f.dataset.src+'?t='+Date.now(); /* 避免瀏覽器拿到舊版 */
     f.hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
   history.replaceState(null,'','#'+k);
   try{localStorage.setItem(KEY,k)}catch(e){}
