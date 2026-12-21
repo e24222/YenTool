@@ -127,7 +127,7 @@ try{const o=JSON.parse(localStorage.getItem(KEY));
   if(o&&Array.isArray(o.on))F={mode:o.mode==='all'?'all':'any',on:o.on.filter(k=>G.some(g=>g.k===k))}}catch(e){}
 let shops=[],shown=[],me=null;
 
-const SPLIT=13; // 縮放到這一級(約整個市區)以上就不合併成數字，並顯示店名
+const SPLIT=12; // 縮放到這一級(約整個台中市區)以上就不合併成數字，並顯示店名
 const map=L.map('map',{zoomControl:false}).setView([23.75,120.95],innerWidth<600?7:8);
 map.setMaxZoom(19);
 addBaseMap(map);
@@ -153,7 +153,7 @@ function build(d){
     by.get(id).m[g.k]=x;
   }));
   shops=[...by.values()];
-  shops.forEach(s=>{s.mk=L.marker([s.la,s.lo],{title:s.n,icon:L.divIcon({className:'pin'+(s.m.wg?' gym':''),iconSize:[26,26],iconAnchor:[13,31],popupAnchor:[0,-30]})})
+  shops.forEach(s=>{s.mk=L.marker([s.la,s.lo],{title:s.n,zIndexOffset:s.m.wg?0:1000,icon:L.divIcon({className:'pin'+(s.m.wg?' gym':''),iconSize:[26,26],iconAnchor:[13,31],popupAnchor:[0,-30]})})
     .bindPopup(()=>popup(s),{maxWidth:290,minWidth:230})});
   $('upd').textContent=d.arc_updated?`機廳資料更新於 ${d.arc_updated}。`:'';
 }
@@ -165,16 +165,21 @@ function labels(){
   ctx.font='700 13px '+getComputedStyle(document.body).fontFamily;
   const vis=[];
   shops.forEach(s=>{if(on&&map.hasLayer(s.mk)&&b.contains(s.mk.getLatLng()))vis.push({s,p:map.latLngToLayerPoint(s.mk.getLatLng())});else s.mk.unbindTooltip()});
-  const used=vis.map(({p})=>[p.x-13,p.y-32,p.x+13,p.y]);
+  const pinBox=({p})=>[p.x-13,p.y-32,p.x+13,p.y];
+  const used=vis.filter(v=>!v.s.m.wg).map(pinBox),gyms=vis.filter(v=>v.s.m.wg).map(pinBox);
   const hit=(a,c)=>a[0]<c[2]&&a[2]>c[0]&&a[1]<c[3]&&a[3]>c[1];
   vis.forEach(({s,p})=>{
     if(s.m.wg){s.mk.unbindTooltip();return} // 健身房只留圖釘，避免畫面太亂；點圖釘仍可看名稱
     const w=ctx.measureText(s.n).width+24,h=30;let ok=null;
-    for(const d in POS){
-      const [ox,oy]=POS[d],x=p.x+ox,y=p.y+oy;
-      const l=d==='right'?x:d==='left'?x-w:x-w/2,t=d==='top'?y-h:d==='bottom'?y:y-h/2;
-      const q=[l,t,l+w,t+h];
-      if(!used.some(u=>hit(q,u))){ok=d;used.push(q);break}
+    // 先找完全不擋的位置；沒有的話允許蓋到健身房圖釘，但不蓋機廳和其他店名
+    for(const avoid of [[...used,...gyms],used]){
+      for(const d in POS){
+        const [ox,oy]=POS[d],x=p.x+ox,y=p.y+oy;
+        const l=d==='right'?x:d==='left'?x-w:x-w/2,t=d==='top'?y-h:d==='bottom'?y:y-h/2;
+        const q=[l,t,l+w,t+h];
+        if(!avoid.some(u=>hit(q,u))){ok=d;used.push(q);break}
+      }
+      if(ok)break;
     }
     const cur=s.mk.getTooltip();
     if(cur&&cur.options.direction===ok)return;
