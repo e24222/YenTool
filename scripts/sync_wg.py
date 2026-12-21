@@ -42,7 +42,7 @@ def fetch_club(slug):
             return None  # 無地址視為無效頁(重複/歇業 slug)
         h1_m = re.search(r'class="h1">([^<]+)</div>', h)
         h1 = h1_m.group(1).strip() if h1_m else slug
-        t = 'Express' if re.search(r'express', h1, re.I) else ('Sport' if re.search(r'sport', h1, re.I) else '一般')
+        t = 'Express' if re.search(r'express', h1, re.I) else 'Elite' if re.search(r'elite', h1, re.I) else ('Sport' if re.search(r'sport', h1, re.I) else '一般')
         if slug in COORD_FIXES:
             la, lo = COORD_FIXES[slug]
         else:

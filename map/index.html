@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script src="config.js"></script>
-<script src="basemap.js"></script>
+<script src="basemap.js?v=2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0f172a;--panel:#1a2440;--line:#33405f;--text:#f1f5f9;--sub:#a3b0c8;--on:#22c55e}
@@ -122,10 +122,13 @@ const G=[
   {k:'gita',n:'GITADORA',v:'DrumMania 白框・Arena',c:'#ff9a55'},
   {k:'wg',  n:'World Gym',v:'健身房',c:'#ff8f9f'}
 ];
+// 篩選項：多一個「World Gym 一般店」，和「World Gym」二選一
+const FG=[...G,{k:'wgn',n:'World Gym',v:'不含 Express、Elite'}];
+const has=(s,k)=>k==='wgn'?!!s.m.wg&&!['Express','Elite'].includes(s.m.wg.t):!!s.m[k];
 const KEY='yentool-map-v2',DEF={mode:'any',on:G.map(g=>g.k)};
 let F={...DEF};
 try{const o=JSON.parse(localStorage.getItem(KEY));
-  if(o&&Array.isArray(o.on))F={mode:o.mode==='all'?'all':'any',on:o.on.filter(k=>G.some(g=>g.k===k))}}catch(e){}
+  if(o&&Array.isArray(o.on))F={mode:o.mode==='all'?'all':'any',on:o.on.filter(k=>FG.some(g=>g.k===k))}}catch(e){}
 let shops=[],shown=[],me=null;
 
 const SPLIT=12; // 縮放到這一級(約整個台中市區)以上就不合併成數字，並顯示店名
@@ -199,7 +202,7 @@ function rows(){
     ||'<div class="empty">沒有符合的店家<br>試試其他關鍵字，或放寬篩選條件</div>';
 }
 function render(){
-  shown=shops.filter(s=>F.on.length&&(F.mode==='all'?F.on.every(k=>s.m[k]):F.on.some(k=>s.m[k])));
+  shown=shops.filter(s=>F.on.length&&(F.mode==='all'?F.on.every(k=>has(s,k)):F.on.some(k=>has(s,k))));
   shops.forEach(s=>s.mk.unbindTooltip());cluster.clearLayers();cluster.addLayers(shown.map(s=>s.mk));labels();
   $('count').textContent=shown.length+' 間';
   $('fnum').textContent=F.on.length;
@@ -226,7 +229,10 @@ $('apply').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg')){const r=$('dlg').getBoundingClientRect();
   if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)$('dlg').close()}};
 $('reset').onclick=()=>{F={mode:DEF.mode,on:[...DEF.on]};render()};
-$('dlg').onchange=()=>{F={mode:document.querySelector('[name=mode]:checked').value,
+$('dlg').onchange=e=>{
+  const other={wg:'wgn',wgn:'wg'}[e.target.value];
+  if(other&&e.target.checked)document.querySelector(`[name=game][value=${other}]`).checked=false;
+  F={mode:document.querySelector('[name=mode]:checked').value,
   on:[...document.querySelectorAll('[name=game]:checked')].map(e=>e.value)};render()};
 let dot;
 $('loc').onclick=()=>{
@@ -241,7 +247,7 @@ $('loc').onclick=()=>{
 };
 fetch('../radar/data.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   build(d);
-  $('games').innerHTML=G.map(g=>`<label class="opt"><input type="checkbox" name="game" value="${g.k}"><span>${g.n}<small>${g.v?g.v+'・':''}${(d[g.k]||[]).length} 間</small></span></label>`).join('');
+  $('games').innerHTML=FG.map(g=>`<label class="opt"><input type="checkbox" name="game" value="${g.k}"><span>${g.n}<small>${g.v?g.v+'・':''}${shops.filter(s=>has(s,g.k)).length} 間</small></span></label>`).join('');
   render();
 }).catch(()=>{$('count').textContent='';toast('店家資料載入失敗，請重新整理');});
 </script>

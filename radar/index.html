@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="../map/config.js"></script>
-<script src="../map/basemap.js"></script>
+<script src="../map/basemap.js?v=2"></script>
 <style>
 :root{
   --bg:#101014; --panel:#1a1a22; --panel2:#20202b;
@@ -191,7 +191,7 @@ function search(lat,lng,label){
   $('origin').innerHTML='📍 查詢位置:'+esc(label);
 
   const sec=(k,arr,note,f)=>{SEC[k]={arr,note,f};draw(k);};
-  sec('wg',wgs,noexp?'已排除 Express':'含所有店型',w=>cardH(w,'var(--wg)','World Gym '+w.n,w.t==='Express'?'<span class="badge exp">Express</span>':w.t==='Sport'?'<span class="badge spt">Sport</span>':''));
+  sec('wg',wgs,noexp?'已排除 Express':'含所有店型',w=>cardH(w,'var(--wg)','World Gym '+w.n,w.t==='Express'?'<span class="badge exp">Express</span>':w.t==='Sport'||w.t==='Elite'?'<span class="badge spt">'+w.t+'</span>':''));
   sec('arc',arcs,'共 '+DATA.arc.length+' 廳',a=>cardH(a,'var(--chu)',a.n,a.cnt?'<span class="badge warn">'+a.cnt+' 台</span>':'',true));
   const wd=l=>(l||[]).map(m=>({...m,d:hav(lat,lng,m.la,m.lo)})).sort((a,b)=>a.d-b.d);
   sec('mai',wd(DATA.mai),'共 '+(DATA.mai||[]).length+' 廳(僅列 CiRCLE PLUS 最新框)',m=>cardH(m,'var(--mai)',m.n,'<span class="badge mai">PLUS×'+(((m.v||'').match(/CiRCLE PLUSx(\d+)/)||[])[1]||m.cnt||0)+'</span>',true));
