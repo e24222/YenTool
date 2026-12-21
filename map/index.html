@@ -29,6 +29,17 @@ main{flex:1;position:relative;min-height:0}
 .fab{width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;position:relative;box-shadow:0 3px 12px rgba(0,0,0,.35)}
 .fab svg{width:24px;height:24px}
 .fab b{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;border-radius:11px;background:var(--on);color:#052e13;font-size:13px;line-height:21px}
+#find{position:absolute;top:12px;left:12px;z-index:5;width:min(420px,calc(100% - 24px));display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+#find input{flex:1;min-width:0;font-size:16px;padding:12px 4px 12px 14px;background:none;border:0;outline:0}
+#find input::placeholder{color:var(--sub)}
+#find input::-webkit-search-cancel-button{display:none}
+#find:focus-within{border-color:#60a5fa}
+#find button{background:none;border:0;color:var(--sub);padding:0 10px;font-size:16px}
+#find button[type=submit]{color:#93c5fd;font-weight:700;padding-right:14px}
+#find button:disabled{opacity:.5}
+.spot{width:30px!important;height:30px!important;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#2563eb;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.6)}
+.spot::after{content:'';position:absolute;inset:7px;border-radius:50%;background:#fff}
+.near{margin-top:6px}.near b{font-weight:700}
 #list{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:14px 16px 100px}
 .wrap{max-width:760px;margin:0 auto}
 #q{width:100%;font-size:16px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
@@ -75,7 +86,7 @@ h3{font-size:14px;color:var(--sub);margin:18px 0 8px}
 .pop .ad{color:var(--sub);margin:3px 0 10px}
 .pop .m{display:flex;align-items:center;gap:8px;margin-top:6px}
 .leaflet-popup-content a.go{display:block;margin-top:14px;text-align:center;background:var(--on);color:#052e13;font-weight:700;text-decoration:none;padding:10px;border-radius:9px}
-#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:9;background:var(--bg);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;width:max-content;max-width:80%}
+#toast{position:absolute;left:50%;top:74px;transform:translateX(-50%);z-index:9;background:var(--bg);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;width:max-content;max-width:80%}
 /* 放在 arcade/ 整合頁裡時：標題列收起來，只留店數 */
 .embed header{position:absolute;left:12px;bottom:88px;z-index:6;padding:5px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
 .embed header a,.embed h1{display:none}
@@ -86,6 +97,11 @@ h3{font-size:14px;color:var(--sub);margin:18px 0 8px}
 <header><a href="../">← YenTool</a><h1>音Game 地圖</h1><span id="count" aria-live="polite"></span></header>
 <main>
   <div id="map"></div>
+  <form id="find" role="search">
+    <input id="place" type="search" placeholder="輸入地址、旅館或地標" aria-label="輸入地址、旅館或地標" enterkeyhint="search" autocomplete="off">
+    <button type="button" id="clr" aria-label="清除搜尋" hidden>✕</button>
+    <button type="submit" id="findgo">定位</button>
+  </form>
   <section id="list" hidden><div class="wrap">
     <input id="q" type="search" placeholder="搜尋店家名稱或地址" aria-label="搜尋店家名稱或地址">
     <div id="rows"></div>
@@ -213,7 +229,7 @@ function render(){
   rows();
 }
 function tab(list){
-  $('list').hidden=!list;
+  $('list').hidden=!list;$('find').hidden=list;
   $('tabList').setAttribute('aria-pressed',list);$('tabMap').setAttribute('aria-pressed',!list);
   if(!list)map.invalidateSize();
 }
@@ -245,6 +261,37 @@ $('loc').onclick=()=>{
     map.setView(me,13);rows();
   },()=>toast('無法取得位置，請確認已允許定位權限'),{enableHighAccuracy:true,timeout:10000});
 };
+// ── 搜尋地點：標出位置，清單改依離這裡的距離排序 ──
+let spot=null;
+const km=m=>m<1000?Math.round(m/10)*10+' 公尺':(m/1000).toFixed(1)+' 公里';
+function nearest(at,gym){return shown.filter(s=>!!s.m.wg===gym).map(s=>({s,d:map.distance(at,[s.la,s.lo])})).sort((a,b)=>a.d-b.d)[0]}
+function spotPopup(name,addr,at){
+  const row=(t,x)=>x?`<div class="near">${t}：<b>${esc(x.s.n)}</b>（${km(x.d)}）</div>`:'';
+  return `<div class="pop"><strong>${esc(name)}</strong><div class="ad">${esc(addr)}</div>${row('最近機廳',nearest(at,false))}${row('最近健身房',nearest(at,true))}<div class="ad" style="margin:8px 0 0">直線距離，依目前篩選</div></div>`;
+}
+async function findPlace(q){
+  try{const g=await googleGeocode(q);if(g)return {...g,rough:g.partial||g.type==='APPROXIMATE'};return null}
+  catch(e){console.warn('Google 定位失敗，改用 OpenStreetMap',e)}
+  const j=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&accept-language=zh-TW&q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  return j[0]?{lat:+j[0].lat,lng:+j[0].lon,name:j[0].display_name,rough:true}:null;
+}
+function clearSpot(){if(spot){spot.remove();spot=null;me=dot?dot.getLatLng():null;rows()}}
+$('find').onsubmit=async e=>{
+  e.preventDefault();const q=$('place').value.trim();if(!q)return;
+  $('findgo').disabled=true;
+  try{
+    const g=await findPlace(q);
+    if(!g){toast('找不到「'+q+'」，試試加上縣市或完整地址');return}
+    clearSpot();me=L.latLng(g.lat,g.lng);const at=me;
+    spot=L.marker(at,{zIndexOffset:2000,title:q,icon:L.divIcon({className:'spot',iconSize:[30,30],iconAnchor:[15,36],popupAnchor:[0,-34]})}).addTo(map)
+      .bindPopup(()=>spotPopup(q,g.name,at),{maxWidth:290,minWidth:220});
+    $('place').blur();map.setView(at,15,{animate:false});spot.openPopup();rows();
+    if(g.rough)toast('只找到大概位置，請確認地址是否正確');
+  }catch(err){toast('暫時無法查詢，請稍後再試')}
+  finally{$('findgo').disabled=false}
+};
+$('place').oninput=()=>{$('clr').hidden=!$('place').value};
+$('clr').onclick=()=>{$('place').value='';$('clr').hidden=true;clearSpot();$('place').focus()};
 fetch('../radar/data.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   build(d);
   $('games').innerHTML=FG.map(g=>`<label class="opt"><input type="checkbox" name="game" value="${g.k}"><span>${g.n}<small>${g.v?g.v+'・':''}${shops.filter(s=>has(s,g.k)).length} 間</small></span></label>`).join('');
