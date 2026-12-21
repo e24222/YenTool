@@ -10,6 +10,8 @@
 <meta name="theme-color" content="#101014">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../map/config.js"></script>
+<script src="../map/basemap.js"></script>
 <style>
 :root{
   --bg:#101014; --panel:#1a1a22; --panel2:#20202b;
@@ -527,9 +529,7 @@ function openPickMap(centerOverride, zoomOverride){
   const zoom = zoomOverride || (lastPos||centerOverride ? 15 : 8);
   if(!pickLeaflet){
     pickLeaflet=L.map('pickmap-el').setView(center, zoom);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-      attribution:'© OpenStreetMap', maxZoom:19
-    }).addTo(pickLeaflet);
+    addBaseMap(pickLeaflet);
     pickLeaflet.on('click', e=>{
       pickedLatLng = e.latlng;
       if(pickMarker) pickMarker.setLatLng(e.latlng);

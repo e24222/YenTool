@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script src="config.js"></script>
+<script src="basemap.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0f172a;--panel:#1a2440;--line:#33405f;--text:#f1f5f9;--sub:#a3b0c8;--on:#22c55e}
@@ -123,8 +125,8 @@ let shops=[],shown=[],me=null;
 
 const SPLIT=13; // 縮放到這一級(約整個市區)以上就不合併成數字，並顯示店名
 const map=L.map('map',{zoomControl:false}).setView([23.75,120.95],innerWidth<600?7:8);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
-  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+map.setMaxZoom(19);
+addBaseMap(map);
 const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:32,disableClusteringAtZoom:SPLIT,
   iconCreateFunction:c=>{const n=c.getChildCount(),s=n<10?36:n<50?42:50;return L.divIcon({html:n,className:'cl',iconSize:[s,s]})}}).addTo(map);
 
