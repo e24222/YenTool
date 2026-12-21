@@ -202,7 +202,7 @@ function popup(s){
    G.filter(g=>s.m[g.k]).map(g=>{const x=s.m[g.k];
      const d=g.k==='wg'?x.t:[x.fr||(g.k==='mai'?g.v:''),x.cnt?x.cnt+' 台':'',x.pay].filter(Boolean).join('・');
      return `<div class="m"><span class="tag" style="--c:${g.c}">${g.n}</span>${esc(d)}</div>`}).join('')+
-   (s.m.wg?'':detBtn(s.n,s.la,s.lo))+`<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.la},${s.lo}">Google 地圖導航</a></div>`;
+   (s.m.wg||places[s.n]===null?'':detBtn(s.n,s.la,s.lo))+`<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.la},${s.lo}">Google 地圖導航</a></div>`;
 }
 function build(d){
   const by=new Map();
@@ -317,6 +317,10 @@ $('loc').onclick=()=>{
   },()=>toast('無法取得位置，請確認已允許定位權限'),{enableHighAccuracy:true,timeout:10000});
 };
 // ── 機廳詳情（Google 評分、電話、營業時間）：按按鈕才查，節省每日次數 ──
+// places.json：店名 -> Google 地點編號（店名寫法常和 Google 不同，所以事先對好）；null 是 Google 上沒有的店，不顯示按鈕
+// 清單新增的店還沒對應時，才用店名去找
+let places={};
+fetch('places.json?t='+Date.now()).then(r=>r.ok?r.json():{}).then(d=>places=d).catch(()=>{});
 const detBtn=(n,la,lo)=>`<div class="det"><button type="button" data-n="${esc(n)}" data-la="${la}" data-lo="${lo}">看評分、電話、營業時間</button></div>`;
 function detHTML(d){
   const h=d.regularOpeningHours&&d.regularOpeningHours.weekdayDescriptions,now=d.currentOpeningHours&&d.currentOpeningHours.openNow;
@@ -347,6 +351,7 @@ map.on('popupopen',({popup:pop})=>{
   const b=el.querySelector('button');if(!b)return;
   b.onclick=e=>{e.stopPropagation(); // 按鈕會被換掉，Leaflet 判斷不到它在視窗內，要自己擋下
     const {n,la,lo}=b.dataset;fillDet(pop,el,async()=>{
+    if(places[n])return places[n];
     const s=(await googleSuggest(n,{lat:+la,lng:+lo}))[0],no=()=>Object.assign(new Error('找不到'),{notFound:true});
     if(!s)throw no();
     const p=(await googlePlace(s.id)).location;
