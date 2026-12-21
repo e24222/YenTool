@@ -37,6 +37,14 @@ main{flex:1;position:relative;min-height:0}
 #find button{background:none;border:0;color:var(--sub);padding:0 10px;font-size:16px}
 #find button[type=submit]{color:#93c5fd;font-weight:700;padding-right:14px}
 #find button:disabled{opacity:.5}
+#sug{position:absolute;left:-1px;right:-1px;top:calc(100% + 6px);max-height:min(420px,55dvh);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.45);list-style:none}
+#sug li{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--line);font-size:15px}
+#sug li:last-child{border:0}
+#sug li[aria-selected=true],#sug li:hover{background:var(--panel)}
+#sug small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+#sug i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e23b3b;margin-right:8px}
+#sug i.gym{background:#64748b}
+#sug .g{color:#93c5fd}
 .spot{width:30px!important;height:30px!important;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#2563eb;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.6)}
 .spot::after{content:'';position:absolute;inset:7px;border-radius:50%;background:#fff}
 .near{margin-top:6px}.near b{font-weight:700}
@@ -98,9 +106,10 @@ h3{font-size:14px;color:var(--sub);margin:18px 0 8px}
 <main>
   <div id="map"></div>
   <form id="find" role="search">
-    <input id="place" type="search" placeholder="輸入地址、旅館或地標" aria-label="輸入地址、旅館或地標" enterkeyhint="search" autocomplete="off">
+    <input id="place" type="search" placeholder="輸入地址、旅館或地標" aria-label="輸入地址、旅館或地標" enterkeyhint="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list">
     <button type="button" id="clr" aria-label="清除搜尋" hidden>✕</button>
     <button type="submit" id="findgo">定位</button>
+    <ul id="sug" role="listbox" aria-label="建議" hidden></ul>
   </form>
   <section id="list" hidden><div class="wrap">
     <input id="q" type="search" placeholder="搜尋店家名稱或地址" aria-label="搜尋店家名稱或地址">
@@ -174,7 +183,7 @@ function build(d){
   }));
   shops=[...by.values()];
   shops.forEach(s=>{s.mk=L.marker([s.la,s.lo],{title:s.n,zIndexOffset:s.m.wg?0:1000,icon:L.divIcon({className:'pin'+(s.m.wg?' gym':''),iconSize:[26,26],iconAnchor:[13,31],popupAnchor:[0,-30]})})
-    .bindPopup(()=>popup(s),{maxWidth:290,minWidth:230});s.mk.gym=!!s.m.wg});
+    .bindPopup(()=>popup(s),{maxWidth:290,minWidth:230,autoPanPaddingTopLeft:[12,78]});s.mk.gym=!!s.m.wg});
   $('upd').textContent=d.arc_updated?`機廳資料更新於 ${d.arc_updated}。`:'';
 }
 // 店名標籤：依序試上、右、左、下，都會撞到其他標籤或圖釘就先不顯示，放大後自然出現
@@ -238,8 +247,8 @@ let tt;function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearT
 $('tabList').onclick=()=>tab(true);
 $('tabMap').onclick=()=>tab(false);
 $('q').oninput=rows;
-$('rows').onclick=e=>{const b=e.target.closest('.shop');if(!b)return;const s=shops[b.dataset.i];
-  tab(false);map.setView([s.la,s.lo],17,{animate:false});cluster.zoomToShowLayer(s.mk,()=>s.mk.openPopup())};
+$('rows').onclick=e=>{const b=e.target.closest('.shop');if(b)openShop(shops[b.dataset.i])};
+function openShop(s){tab(false);map.setView([s.la,s.lo],17,{animate:false});cluster.zoomToShowLayer(s.mk,()=>s.mk.openPopup())};
 $('fbtn').onclick=()=>$('dlg').showModal();
 $('apply').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg')){const r=$('dlg').getBoundingClientRect();
@@ -276,22 +285,58 @@ async function findPlace(q){
   return j[0]?{lat:+j[0].lat,lng:+j[0].lon,name:j[0].display_name,rough:true}:null;
 }
 function clearSpot(){if(spot){spot.remove();spot=null;me=dot?dot.getLatLng():null;rows()}}
-$('find').onsubmit=async e=>{
-  e.preventDefault();const q=$('place').value.trim();if(!q)return;
+// 輸入時列出符合的店家（只比對頁面上的清單，不用 Google、不計次數）
+const norm=x=>x.toLowerCase().replace(/臺/g,'台');
+let sug=[],pick=-1;
+function matches(q){
+  const w=norm(q).split(/\s+/).filter(Boolean);if(!w.length)return [];
+  return shown.map(s=>{const n=norm(s.n),a=norm(s.a);
+    return w.every(x=>(n+a).includes(x))?{s,o:n.startsWith(w[0])?0:w.every(x=>n.includes(x))?1:2}:null})
+    .filter(Boolean).sort((x,y)=>x.o-y.o||!!x.s.m.wg-!!y.s.m.wg);
+}
+function closeSug(){$('sug').hidden=true;pick=-1;$('place').setAttribute('aria-expanded','false');$('place').removeAttribute('aria-activedescendant')}
+function mark(i){pick=i;[...$('sug').children].forEach((li,j)=>{li.setAttribute('aria-selected',j===i);if(j===i)li.scrollIntoView({block:'nearest'})});
+  i<0?$('place').removeAttribute('aria-activedescendant'):$('place').setAttribute('aria-activedescendant','sug'+i)}
+function suggest(){
+  const q=$('place').value.trim();if(!q)return closeSug();
+  sug=[...matches(q).slice(0,8).map(m=>m.s),null];
+  $('sug').innerHTML=sug.map((s,i)=>`<li role="option" id="sug${i}" data-i="${i}" aria-selected="false">`+(s
+    ?`<i class="${s.m.wg?'gym':''}"></i>${esc(s.n)}<small>${esc(s.a)}</small>`
+    :`<span class="g">用 Google 定位「${esc(q)}」</span>`)+'</li>').join('');
+  $('sug').hidden=false;$('place').setAttribute('aria-expanded','true');pick=-1;
+}
+function choose(i){const s=sug[i];closeSug();
+  if(s){clearSpot();$('place').value=s.n;$('clr').hidden=false;$('place').blur();openShop(s)}else locate(true)}
+$('place').onfocus=()=>{if($('place').value)suggest()};
+$('place').onblur=()=>closeSug();
+$('sug').onmousedown=e=>e.preventDefault(); // 點建議時不要先失去焦點
+$('sug').onclick=e=>{const li=e.target.closest('li');if(li)choose(+li.dataset.i)};
+$('place').onkeydown=e=>{
+  if(e.isComposing||$('sug').hidden)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=sug.length;mark(e.key==='ArrowDown'?(pick+1)%n:(pick<=0?n:pick)-1)}
+  else if(e.key==='Escape'){e.preventDefault();closeSug()}
+  else if(e.key==='Enter'&&pick>=0){e.preventDefault();choose(pick)}
+};
+$('find').onsubmit=e=>{e.preventDefault();locate(false)};
+// force：使用者明確選了「用 Google 定位」；否則 Google 找不準但有符合的店家時，改請使用者從店家中選
+async function locate(force){
+  const q=$('place').value.trim();if(!q)return;
+  const exact=shown.find(s=>s.n===q);if(exact&&!force){closeSug();clearSpot();$('place').blur();return openShop(exact)}
   $('findgo').disabled=true;
   try{
     const g=await findPlace(q);
+    if(!force&&(!g||g.rough)&&matches(q).some(m=>m.o<2)){$('place').focus();suggest();toast('請從建議中選擇店家');return}
     if(!g){toast('找不到「'+q+'」，試試加上縣市或完整地址');return}
-    clearSpot();me=L.latLng(g.lat,g.lng);const at=me;
+    closeSug();clearSpot();me=L.latLng(g.lat,g.lng);const at=me;
     spot=L.marker(at,{zIndexOffset:2000,title:q,icon:L.divIcon({className:'spot',iconSize:[30,30],iconAnchor:[15,36],popupAnchor:[0,-34]})}).addTo(map)
-      .bindPopup(()=>spotPopup(q,g.name,at,g.rough),{maxWidth:290,minWidth:220});
+      .bindPopup(()=>spotPopup(q,g.name,at,g.rough),{maxWidth:290,minWidth:220,autoPanPaddingTopLeft:[12,78]});
     $('place').blur();map.setView(at,15,{animate:false});spot.openPopup();rows();
 
   }catch(err){toast('暫時無法查詢，請稍後再試')}
   finally{$('findgo').disabled=false}
-};
-$('place').oninput=()=>{$('clr').hidden=!$('place').value};
-$('clr').onclick=()=>{$('place').value='';$('clr').hidden=true;clearSpot();$('place').focus()};
+}
+$('place').oninput=()=>{$('clr').hidden=!$('place').value;suggest()};
+$('clr').onclick=()=>{$('place').value='';$('clr').hidden=true;closeSug();clearSpot();$('place').focus()};
 fetch('../radar/data.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   build(d);
   $('games').innerHTML=FG.map(g=>`<label class="opt"><input type="checkbox" name="game" value="${g.k}"><span>${g.n}<small>${g.v?g.v+'・':''}${shops.filter(s=>has(s,g.k)).length} 間</small></span></label>`).join('');
