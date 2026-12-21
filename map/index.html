@@ -184,7 +184,8 @@ try{const o=JSON.parse(localStorage.getItem(KEY));
   if(o&&Array.isArray(o.on))F={mode:o.mode==='all'?'all':'any',on:o.on.filter(k=>FG.some(g=>g.k===k))}}catch(e){}
 let shops=[],shown=[],me=null;
 
-const SPLIT=12; // 縮放到這一級(約整個台中市區)以上就不合併成數字，並顯示店名
+const SPLIT=12; // 縮放到這一級(約整個台中市區)以上就不合併成數字
+const NAMES=13; // 再放大一級才顯示機廳店名，避免太亂
 const map=L.map('map',{zoomControl:false}).setView([23.75,120.95],innerWidth<600?7:8);
 map.setMaxZoom(19);
 addBaseMap(map);
@@ -218,7 +219,7 @@ function build(d){
 const ctx=document.createElement('canvas').getContext('2d');
 const POS={top:[0,-34],right:[17,-15],left:[-17,-15],bottom:[0,4]};
 function labels(){
-  const on=map.getZoom()>=SPLIT,b=map.getBounds().pad(.1);
+  const on=map.getZoom()>=NAMES,b=map.getBounds().pad(.1);
   const big=innerWidth<900; // 要和 CSS 的 .nm 字級一致
   ctx.font=`700 ${big?16:13}px `+getComputedStyle(document.body).fontFamily;
   const vis=[];
