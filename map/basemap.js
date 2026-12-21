@@ -62,20 +62,41 @@ async function googleGeocode(address){
   return r;
 }
 
+// Places API 共用呼叫；次數用完或失敗時丟出錯誤（e.quota 代表當日次數用完）
+async function placesCall(path,fields,body){
+  const key=String(window.GMAPS_KEY||'').trim();
+  if(!key)throw new Error('沒有金鑰');
+  const res=await fetch('https://places.googleapis.com/v1/'+path,{method:body?'POST':'GET',signal:AbortSignal.timeout(8000),
+    headers:{...(body?{'Content-Type':'application/json'}:{}),'X-Goog-Api-Key':key,'X-Goog-FieldMask':fields},body:body&&JSON.stringify(body)});
+  const j=await res.json();
+  if(!res.ok){const e=new Error((j.error&&j.error.message)||res.status);e.quota=res.status===429;throw e}
+  return j;
+}
+
 // 邊打邊列的地名、景點建議。near：地圖中心 {lat,lng}，附近的優先。回傳 [{id,name,sub}]
 const sugCache=new Map();
 async function googleSuggest(input,near){
-  const key=String(window.GMAPS_KEY||'').trim();
-  if(!key)throw new Error('沒有金鑰');
   if(sugCache.has(input))return sugCache.get(input);
-  const res=await fetch('https://places.googleapis.com/v1/places:autocomplete',{method:'POST',signal:AbortSignal.timeout(5000),
-    headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat'},
-    body:JSON.stringify({input,languageCode:'zh-TW',regionCode:'tw',includedRegionCodes:['tw'],
-      ...(near?{locationBias:{circle:{center:{latitude:near.lat,longitude:near.lng},radius:50000}}}:{})})});
-  const j=await res.json();
-  if(!res.ok)throw new Error((j.error&&j.error.message)||res.status);
+  const j=await placesCall('places:autocomplete','suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat',
+    {input,languageCode:'zh-TW',regionCode:'tw',includedRegionCodes:['tw'],
+      ...(near?{locationBias:{circle:{center:{latitude:near.lat,longitude:near.lng},radius:50000}}}:{})});
   const list=(j.suggestions||[]).filter(s=>s.placePrediction).map(({placePrediction:p})=>({id:p.placeId,
     name:p.structuredFormat.mainText.text,sub:p.structuredFormat.secondaryText?p.structuredFormat.secondaryText.text:''}));
   sugCache.set(input,list);
   return list;
+}
+
+// 某一點周圍的地點，知名度高的在前。回傳 [{id,name,lat,lng}]
+async function googleNearby(at,radius){
+  const j=await placesCall('places:searchNearby','places.id,places.displayName,places.location',
+    {languageCode:'zh-TW',regionCode:'tw',maxResultCount:8,locationRestriction:{circle:{center:{latitude:at.lat,longitude:at.lng},radius}}});
+  return (j.places||[]).map(p=>({id:p.id,name:p.displayName.text,lat:p.location.latitude,lng:p.location.longitude}));
+}
+
+// 地點詳情（評分、電話、營業時間）。同一次開頁內不重複查
+const detCache=new Map();
+async function googlePlace(id){
+  if(!detCache.has(id))detCache.set(id,await placesCall('places/'+encodeURIComponent(id)+'?languageCode=zh-TW&regionCode=tw',
+    'displayName,formattedAddress,location,primaryTypeDisplayName,rating,userRatingCount,nationalPhoneNumber,websiteUri,googleMapsUri,businessStatus,currentOpeningHours.openNow,regularOpeningHours.weekdayDescriptions'));
+  return detCache.get(id);
 }
