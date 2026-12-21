@@ -19,6 +19,21 @@ COORD_FIXES = {
     'taipei-nanjing': (25.051218, 121.5642089),
     'taoyuan-fuxing': (24.9903136, 121.311398),
     'taoyuan-zhongli-zhongyuan': (24.9624549, 121.2322687),
+    # 2026-12-21 全面核對:官網圖釘連到舊店址或標錯,改用 Google 上該店的位置(與地址相符)
+    'hsinchu-zhonghua': (24.806122, 120.97777),
+    'yunlin-huwei': (23.704586, 120.423832),
+    'hsinchu-xiangshan': (24.796208, 120.944426),
+    'hsinchu-xinfeng': (24.864556, 120.98734),
+    'taichung-shalu': (24.226511, 120.573955),
+    'pingtung-donggang': (22.469642, 120.460122),
+    'taichung-taiping': (24.153481, 120.714478),
+    'taoyuan-yangmei': (24.909741, 121.151585),
+    'new-taipei-tucheng-haishan': (24.983363, 121.448978),
+    'taipei-ningxia': (25.054666, 121.515032),
+    'taipei-neihu-gangqia': (25.073867, 121.574766),
+    'hsinchu-zhubei-huaxing': (24.837937, 121.001615),
+    'taipei-neihu-xingyun': (25.081054, 121.596646),
+    'miaoli-zhongzheng': (24.561068, 120.823179),
 }
 
 # sitemap 沒收錄、但官網已開幕的分店(2026-12 補:桃園八德、桃園藝文、新北板橋華江)

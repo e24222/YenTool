@@ -50,7 +50,8 @@ function addBaseMap(map,{shopsFrom=0}={}){
 // 回傳 {lat,lng,name,type,partial}；查無此地址回傳 null；連線、金鑰或次數用完則丟出錯誤
 const GEO_KEY='gmaps-geo-v1',GEO_TTL=30*864e5;
 async function googleGeocode(address){
-  let c={};try{c=JSON.parse(localStorage.getItem(GEO_KEY))||{}}catch(e){}
+  const load=()=>{try{return JSON.parse(localStorage.getItem(GEO_KEY))||{}}catch(e){return {}}};
+  let c=load();
   const pid=address.placeId,ck=pid?'id:'+pid:address,hit=c[ck];
   if(hit&&Date.now()-hit.t<GEO_TTL)return hit.r;
   await googleReady();
@@ -63,6 +64,7 @@ async function googleGeocode(address){
     const x=res.results[0];
     if(x)r={lat:x.geometry.location.lat(),lng:x.geometry.location.lng(),name:x.formatted_address,type:x.geometry.location_type,partial:!!x.partial_match};
   }catch(e){if(e.code!=='ZERO_RESULTS')throw e}
+  c=load(); // 重新讀取再寫入，避免同時查多個地址時互相蓋掉
   for(const k in c)if(Date.now()-c[k].t>=GEO_TTL)delete c[k];
   c[ck]={r,t:Date.now()};
   try{localStorage.setItem(GEO_KEY,JSON.stringify(c))}catch(e){}
