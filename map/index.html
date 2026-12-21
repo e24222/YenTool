@@ -64,6 +64,7 @@ h3{font-size:14px;color:var(--sub);margin:18px 0 8px}
 .pin::after{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff}
 .pin.gym{background:#334155}
 .cl{display:grid;place-items:center;border-radius:50%;background:#e23b3b;color:#fff;border:3px solid #fff;font-weight:700;font-size:15px;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+.cl.gym{background:#334155}
 .me{border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 5px rgba(37,99,235,.3)}
 .leaflet-container{font:inherit}
 .leaflet-tooltip.nm{background:var(--bg);color:var(--text);border:1.5px solid #16803d;border-radius:9px;padding:4px 9px;font-size:13px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
@@ -131,8 +132,8 @@ const SPLIT=12; // 縮放到這一級(約整個台中市區)以上就不合併�
 const map=L.map('map',{zoomControl:false}).setView([23.75,120.95],innerWidth<600?7:8);
 map.setMaxZoom(19);
 addBaseMap(map);
-const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:32,disableClusteringAtZoom:SPLIT,
-  iconCreateFunction:c=>{const n=c.getChildCount(),s=n<10?36:n<50?42:50;return L.divIcon({html:n,className:'cl',iconSize:[s,s]})}}).addTo(map);
+const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:z=>z>=10?22:42,disableClusteringAtZoom:SPLIT,
+  iconCreateFunction:c=>{const n=c.getChildCount(),s=n<10?36:n<50?42:50;return L.divIcon({html:n,className:'cl'+(c.getAllChildMarkers().every(m=>m.gym)?' gym':''),iconSize:[s,s]})}}).addTo(map);
 
 const is24=o=>/^00[：:]00[～~]24[：:]00$/.test(o||'');
 function tags(s){return G.filter(g=>s.m[g.k]).map(g=>`<span class="tag" style="--c:${g.c}">${g.n}${s.m[g.k].cnt?' ×'+s.m[g.k].cnt:''}</span>`).join('')
@@ -154,7 +155,7 @@ function build(d){
   }));
   shops=[...by.values()];
   shops.forEach(s=>{s.mk=L.marker([s.la,s.lo],{title:s.n,zIndexOffset:s.m.wg?0:1000,icon:L.divIcon({className:'pin'+(s.m.wg?' gym':''),iconSize:[26,26],iconAnchor:[13,31],popupAnchor:[0,-30]})})
-    .bindPopup(()=>popup(s),{maxWidth:290,minWidth:230})});
+    .bindPopup(()=>popup(s),{maxWidth:290,minWidth:230});s.mk.gym=!!s.m.wg});
   $('upd').textContent=d.arc_updated?`機廳資料更新於 ${d.arc_updated}。`:'';
 }
 // 店名標籤：依序試上、右、左、下，都會撞到其他標籤或圖釘就先不顯示，放大後自然出現
