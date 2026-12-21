@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>音Game 雷達・地圖</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Microsoft JhengHei',sans-serif;background:#0f172a;color:#f1f5f9;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid #33405f}
+header a{color:#a3b0c8;text-decoration:none;font-size:14px;padding:8px 0;white-space:nowrap}
+.tabs{display:flex;flex:1;max-width:360px;margin:0 auto;background:#1a2440;border-radius:11px;padding:4px}
+.tabs button{flex:1;font:inherit;font-size:16px;color:#a3b0c8;background:none;border:0;border-radius:8px;padding:8px 6px;cursor:pointer}
+.tabs button[aria-selected=true]{background:#f1f5f9;color:#0f172a;font-weight:700}
+:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+main{flex:1;min-height:0;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0f172a}
+iframe[hidden]{display:none}
+@media(min-width:600px){header::after{content:'';width:70px}}
+</style>
+</head>
+<body>
+<header>
+  <a href="../">← YenTool</a>
+  <div class="tabs" role="tablist" aria-label="選擇工具">
+    <button role="tab" id="t-radar" aria-controls="f-radar">雷達</button>
+    <button role="tab" id="t-map" aria-controls="f-map">地圖</button>
+  </div>
+</header>
+<main>
+  <iframe id="f-radar" role="tabpanel" title="雷達：找離你最近的健身房與機廳" data-src="../radar/" allow="geolocation" hidden></iframe>
+  <iframe id="f-map" role="tabpanel" title="音Game 地圖" data-src="../map/" allow="geolocation" hidden></iframe>
+</main>
+<script>
+// 兩個工具各自獨立（radar/、map/），第一次切到才載入，之後切換會保留查詢結果與地圖位置
+const TABS=['radar','map'],KEY='yentool-arcade-tab',$=id=>document.getElementById(id);
+function show(k){
+  TABS.forEach(t=>{const on=t===k,f=$('f-'+t),b=$('t-'+t);
+    if(on&&!f.hasAttribute('src'))f.src=f.dataset.src;
+    f.hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
+  history.replaceState(null,'','#'+k);
+  try{localStorage.setItem(KEY,k)}catch(e){}
+}
+TABS.forEach((t,i)=>{
+  $('t-'+t).onclick=()=>show(t);
+  $('t-'+t).onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const n=TABS[1-i];show(n);$('t-'+n).focus()}};
+});
+const pick=()=>{const h=location.hash.slice(1);if(TABS.includes(h))return h;
+  try{const s=localStorage.getItem(KEY);if(TABS.includes(s))return s}catch(e){}return 'radar'};
+addEventListener('hashchange',()=>show(pick()));
+show(pick());
+</script>
+</body>
+</html>

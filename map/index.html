@@ -75,7 +75,11 @@ h3{font-size:14px;color:var(--sub);margin:18px 0 8px}
 .pop .m{display:flex;align-items:center;gap:8px;margin-top:6px}
 .leaflet-popup-content a.go{display:block;margin-top:14px;text-align:center;background:var(--on);color:#052e13;font-weight:700;text-decoration:none;padding:10px;border-radius:9px}
 #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:9;background:var(--bg);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;width:max-content;max-width:80%}
+/* 放在 arcade/ 整合頁裡時：標題列收起來，只留店數 */
+.embed header{position:absolute;left:12px;bottom:88px;z-index:6;padding:5px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.embed header a,.embed h1{display:none}
 </style>
+<script>if(self!==top)document.documentElement.classList.add('embed')</script>
 </head>
 <body>
 <header><a href="../">← YenTool</a><h1>音Game 地圖</h1><span id="count" aria-live="polite"></span></header>
