@@ -39,24 +39,43 @@ function addBaseMap(map){
 }
 
 // 地址 → 座標。查過的地址存在這台裝置 30 天，不重複計次。
+// address 也可以是 {placeId}（地名建議選到的地點）。
 // 回傳 {lat,lng,name,type,partial}；查無此地址回傳 null；連線、金鑰或次數用完則丟出錯誤
 const GEO_KEY='gmaps-geo-v1',GEO_TTL=30*864e5;
 async function googleGeocode(address){
   let c={};try{c=JSON.parse(localStorage.getItem(GEO_KEY))||{}}catch(e){}
-  const hit=c[address];
+  const pid=address.placeId,ck=pid?'id:'+pid:address,hit=c[ck];
   if(hit&&Date.now()-hit.t<GEO_TTL)return hit.r;
   await googleReady();
   const {Geocoder}=await google.maps.importLibrary('geocoding');
   let r=null;
   try{
     const res=await Promise.race([
-      new Geocoder().geocode({address,region:'TW',componentRestrictions:{country:'TW'}}),
+      new Geocoder().geocode(pid?{placeId:pid}:{address,region:'TW',componentRestrictions:{country:'TW'}}),
       new Promise((_,no)=>setTimeout(()=>no(new Error('地址定位逾時')),10000))]);
     const x=res.results[0];
     if(x)r={lat:x.geometry.location.lat(),lng:x.geometry.location.lng(),name:x.formatted_address,type:x.geometry.location_type,partial:!!x.partial_match};
   }catch(e){if(e.code!=='ZERO_RESULTS')throw e}
   for(const k in c)if(Date.now()-c[k].t>=GEO_TTL)delete c[k];
-  c[address]={r,t:Date.now()};
+  c[ck]={r,t:Date.now()};
   try{localStorage.setItem(GEO_KEY,JSON.stringify(c))}catch(e){}
   return r;
+}
+
+// 邊打邊列的地名、景點建議。near：地圖中心 {lat,lng}，附近的優先。回傳 [{id,name,sub}]
+const sugCache=new Map();
+async function googleSuggest(input,near){
+  const key=String(window.GMAPS_KEY||'').trim();
+  if(!key)throw new Error('沒有金鑰');
+  if(sugCache.has(input))return sugCache.get(input);
+  const res=await fetch('https://places.googleapis.com/v1/places:autocomplete',{method:'POST',signal:AbortSignal.timeout(5000),
+    headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,'X-Goog-FieldMask':'suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat'},
+    body:JSON.stringify({input,languageCode:'zh-TW',regionCode:'tw',includedRegionCodes:['tw'],
+      ...(near?{locationBias:{circle:{center:{latitude:near.lat,longitude:near.lng},radius:50000}}}:{})})});
+  const j=await res.json();
+  if(!res.ok)throw new Error((j.error&&j.error.message)||res.status);
+  const list=(j.suggestions||[]).filter(s=>s.placePrediction).map(({placePrediction:p})=>({id:p.placeId,
+    name:p.structuredFormat.mainText.text,sub:p.structuredFormat.secondaryText?p.structuredFormat.secondaryText.text:''}));
+  sugCache.set(input,list);
+  return list;
 }

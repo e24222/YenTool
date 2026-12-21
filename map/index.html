@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script src="config.js"></script>
-<script src="basemap.js?v=2"></script>
+<script src="basemap.js?v=3"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0f172a;--panel:#1a2440;--line:#33405f;--text:#f1f5f9;--sub:#a3b0c8;--on:#22c55e}
@@ -43,7 +43,7 @@ main{flex:1;position:relative;min-height:0}
 #sug li[aria-selected=true],#sug li:hover{background:var(--panel)}
 #sug small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
 #sug i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e23b3b;margin-right:8px}
-#sug i.gym{background:#64748b}
+#sug i.gym{background:#64748b}#sug i.pl{background:#3b82f6;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
 #sug .g{color:#93c5fd}
 .spot{width:30px!important;height:30px!important;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#2563eb;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.6)}
 .spot::after{content:'';position:absolute;inset:7px;border-radius:50%;background:#fff}
@@ -305,13 +305,13 @@ function spotPopup(name,addr,at,rough){
   return `<div class="pop"><strong>${esc(name)}</strong><div class="ad">${esc(addr)}</div>${rough?'<div style="color:#fbbf24">⚠ 只找到相近的結果，請核對上面的地址</div>':''}${row('最近機廳',nearest(at,false))}${row('最近健身房',nearest(at,true))}<div class="ad" style="margin:8px 0 0">直線距離，依目前篩選</div></div>`;
 }
 async function findPlace(q){
-  try{const g=await googleGeocode(q);if(g)return {...g,rough:g.partial||g.type==='APPROXIMATE'};return null}
+  try{const g=await googleGeocode(q);if(g)return {...g,rough:g.partial};return null}
   catch(e){console.warn('Google 定位失敗，改用 OpenStreetMap',e)}
   const j=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&accept-language=zh-TW&q='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
   return j[0]?{lat:+j[0].lat,lng:+j[0].lon,name:j[0].display_name,rough:true}:null;
 }
 function clearSpot(){if(spot){spot.remove();spot=null;me=dot?dot.getLatLng():null;rows()}}
-// 輸入時列出符合的店家（只比對頁面上的清單，不用 Google、不計次數）
+// 輸入時的建議：只列 Google 的地名與景點；Google 沒有結果時，才列出店名符合的店家
 const norm=x=>x.toLowerCase().replace(/臺/g,'台');
 let sug=[],pick=-1;
 function matches(q){
@@ -323,18 +323,33 @@ function matches(q){
 function closeSug(){$('sug').hidden=true;pick=-1;$('place').setAttribute('aria-expanded','false');$('place').removeAttribute('aria-activedescendant')}
 function mark(i){pick=i;[...$('sug').children].forEach((li,j)=>{li.setAttribute('aria-selected',j===i);if(j===i)li.scrollIntoView({block:'nearest'})});
   i<0?$('place').removeAttribute('aria-activedescendant'):$('place').setAttribute('aria-activedescendant','sug'+i)}
+// sug 的項目：{p:Google 地點} 或 {s:店家} 或 null（直接用輸入的文字定位）
+let sugTimer,sugSeq=0;
 function suggest(){
-  const q=$('place').value.trim();if(!q)return closeSug();
-  sug=[...matches(q).slice(0,8).map(m=>m.s),null];
-  $('sug').innerHTML=sug.map((s,i)=>`<li role="option" id="sug${i}" data-i="${i}" aria-selected="false">`+(s
-    ?`<i class="${s.m.wg?'gym':''}"></i>${esc(s.n)}<small>${esc(s.a)}</small>`
-    :`<span class="g">用 Google 定位「${esc(q)}」</span>`)+'</li>').join('');
+  const q=$('place').value.trim(),seq=++sugSeq;clearTimeout(sugTimer);
+  if(q.length<2)return closeSug();
+  sugTimer=setTimeout(async()=>{ // 停手 0.3 秒才查，節省次數
+    let ps=[];
+    if(matches.exact(q)===undefined)try{ps=await googleSuggest(q,map.getZoom()>=10?map.getCenter():null)}catch(e){console.warn('地名建議失敗，只列店家',e)}
+    if(seq===sugSeq&&document.activeElement===$('place'))showSug(q,ps);
+  },300);
+}
+matches.exact=q=>shown.find(s=>s.n===q);
+function showSug(q,ps){
+  sug=[...ps.map(p=>({p})),...(ps.length?[]:matches(q).filter(m=>m.o<2).slice(0,8).map(m=>({s:m.s}))),null];
+  $('sug').innerHTML=sug.map((x,i)=>`<li role="option" id="sug${i}" data-i="${i}" aria-selected="false">`+(!x
+    ?`<span class="g">直接搜尋「${esc(q)}」</span>`
+    :x.p?`<i class="pl"></i>${esc(x.p.name)}${x.p.sub?`<small>${esc(x.p.sub)}</small>`:''}`
+    :`<i class="${x.s.m.wg?'gym':''}"></i>${esc(x.s.n)}<small>${esc(x.s.a)}</small>`)+'</li>').join('');
   $('sug').hidden=false;$('place').setAttribute('aria-expanded','true');pick=-1;
 }
-function choose(i){const s=sug[i];closeSug();
-  if(s){clearSpot();$('place').value=s.n;$('clr').hidden=false;$('place').blur();openShop(s)}else locate(true)}
+function choose(i){const x=sug[i];closeSug();
+  if(!x)return locate(true);
+  $('place').value=x.p?x.p.name:x.s.n;$('clr').hidden=false;$('place').blur();
+  if(x.p)return goPlace(x.p);
+  clearSpot();openShop(x.s)}
 $('place').onfocus=()=>{if($('place').value)suggest()};
-$('place').onblur=()=>closeSug();
+$('place').onblur=()=>{sugSeq++;closeSug()};
 $('sug').onmousedown=e=>e.preventDefault(); // 點建議時不要先失去焦點
 $('sug').onclick=e=>{const li=e.target.closest('li');if(li)choose(+li.dataset.i)};
 $('place').onkeydown=e=>{
@@ -344,24 +359,38 @@ $('place').onkeydown=e=>{
   else if(e.key==='Enter'&&pick>=0){e.preventDefault();choose(pick)}
 };
 $('find').onsubmit=e=>{e.preventDefault();locate(false)};
-// force：使用者明確選了「用 Google 定位」；否則 Google 找不準但有符合的店家時，改請使用者從店家中選
+// 把找到的地點標在地圖上
+function putSpot(name,g){
+  sugSeq++;closeSug();clearSpot();const at=me=L.latLng(g.lat,g.lng);
+  spot=L.marker(at,{zIndexOffset:2000,title:name,icon:L.divIcon({className:'spot',iconSize:[30,30],iconAnchor:[15,36],popupAnchor:[0,-34]})}).addTo(map)
+    .bindPopup(()=>spotPopup(name,g.name,at,g.rough),{maxWidth:290,minWidth:220,autoPanPaddingTopLeft:[12,78]});
+  $('place').blur();map.setView(at,g.type==='APPROXIMATE'?13:15,{animate:false});spot.openPopup();rows();
+}
+async function goPlace(p){
+  $('findgo').disabled=true;
+  try{const g=await googleGeocode({placeId:p.id});if(!g)throw new Error('沒有位置');putSpot(p.name,g)}
+  catch(e){console.warn(e);await locate(true)}
+  finally{$('findgo').disabled=false}
+}
+// 按定位或 Enter。force：略過建議，直接用輸入的文字定位
 async function locate(force){
   const q=$('place').value.trim();if(!q)return;
-  const exact=shown.find(s=>s.n===q);if(exact&&!force){closeSug();clearSpot();$('place').blur();return openShop(exact)}
+  const exact=shown.find(s=>s.n===q);if(exact&&!force){sugSeq++;closeSug();clearSpot();$('place').blur();return openShop(exact)}
   $('findgo').disabled=true;
   try{
     const g=await findPlace(q);
-    if(!force&&(!g||g.rough)&&matches(q).some(m=>m.o<2)){$('place').focus();suggest();toast('請從建議中選擇店家');return}
+    if(!force&&(!g||g.rough)){ // 文字對不準時，改用最相近的地名建議，再不行請使用者從店家選
+      const ps=await googleSuggest(q,map.getZoom()>=10?map.getCenter():null).catch(()=>[]);
+      if(ps[0])return await goPlace(ps[0]);
+      if(matches(q).some(m=>m.o<2)){$('place').focus();showSug(q,[]);toast('請從建議中選擇店家');return}
+    }
     if(!g){toast('找不到「'+q+'」，試試加上縣市或完整地址');return}
-    closeSug();clearSpot();me=L.latLng(g.lat,g.lng);const at=me;
-    spot=L.marker(at,{zIndexOffset:2000,title:q,icon:L.divIcon({className:'spot',iconSize:[30,30],iconAnchor:[15,36],popupAnchor:[0,-34]})}).addTo(map)
-      .bindPopup(()=>spotPopup(q,g.name,at,g.rough),{maxWidth:290,minWidth:220,autoPanPaddingTopLeft:[12,78]});
-    $('place').blur();map.setView(at,15,{animate:false});spot.openPopup();rows();
-
+    putSpot(q,g);
   }catch(err){toast('暫時無法查詢，請稍後再試')}
   finally{$('findgo').disabled=false}
 }
-$('place').oninput=()=>{$('clr').hidden=!$('place').value;suggest()};
+$('place').oninput=e=>{$('clr').hidden=!$('place').value;if(!(e&&e.isComposing))suggest()}; // 注音選字中先不查
+$('place').addEventListener('compositionend',()=>suggest());
 $('clr').onclick=()=>{$('place').value='';$('clr').hidden=true;closeSug();clearSpot();$('place').focus()};
 fetch('../radar/data.json?t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   build(d);
