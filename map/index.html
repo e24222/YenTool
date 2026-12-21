@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script src="config.js"></script>
-<script src="basemap.js?v=5"></script>
+<script src="basemap.js?v=6"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0f172a;--panel:#1a2440;--line:#33405f;--text:#f1f5f9;--sub:#a3b0c8;--on:#22c55e}
@@ -51,8 +51,9 @@ main{flex:1;position:relative;min-height:0}
 .det .row{margin-top:4px}.det .st{color:#fbbf24;font-weight:700}.det .ok{color:#4ade80}.det .no{color:#f87171}
 .leaflet-popup-content .det a{color:#93c5fd}
 .det summary{cursor:pointer;margin-top:4px}.det summary~div{color:var(--sub)}
-.det button{font:inherit;color:#93c5fd;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px;margin:6px 6px 0 0;text-align:left}
+.det button,.oth button{font:inherit;color:#93c5fd;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px;margin:6px 6px 0 0;text-align:left}
 .det button{margin:0;width:100%;text-align:center}
+.oth{margin-top:10px;color:var(--sub);font-size:.9em}.oth button{margin:6px 6px 0 0;padding:5px 9px}
 .near{margin-top:6px}.near b{font-weight:700}
 #list{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:14px 16px 100px}
 .wrap{max-width:760px;margin:0 auto}
@@ -322,16 +323,25 @@ $('loc').onclick=()=>{
 let places={};
 fetch('places.json?t='+Date.now()).then(r=>r.ok?r.json():{}).then(d=>places=d).catch(()=>{});
 const detBtn=(n,la,lo)=>`<div class="det"><button type="button" data-n="${esc(n)}" data-la="${la}" data-lo="${lo}">看評分、電話、營業時間</button></div>`;
-function detHTML(d){
+const safeUrl=u=>/^https?:\/\//.test(u||'')?esc(u):'';
+// 營業狀態＋今天時段，點開可看整週；沒有資料回傳空字串
+function hoursHTML(d){
   const h=d.regularOpeningHours&&d.regularOpeningHours.weekdayDescriptions,now=d.currentOpeningHours&&d.currentOpeningHours.openNow;
   const st={CLOSED_PERMANENTLY:'已永久停業',CLOSED_TEMPORARILY:'暫停營業'}[d.businessStatus];
-  const url=u=>/^https?:\/\//.test(u||'')?esc(u):'',row=x=>`<div class="row">${x}</div>`,out=[];
+  if(st)return `<div class="row"><span class="no">${st}</span></div>`;
+  if(!h)return '';
+  const today=h[(new Date().getDay()+6)%7]||'';
+  return `<details><summary>${now===undefined?'':now?'<span class="ok">營業中</span>　':'<span class="no">休息中</span>　'}${esc(today)}</summary><div>${h.map(esc).join('<br>')}</div></details>`;
+}
+function ratingHTML(d){
   const type=d.primaryTypeDisplayName?esc(d.primaryTypeDisplayName.text):'';
-  if(d.rating)out.push(row(`<span class="st">★ ${d.rating.toFixed(1)}</span>（${(d.userRatingCount||0).toLocaleString()} 則評論）${type?'・'+type:''}`));
-  else if(type)out.push(row(type));
-  if(st)out.push(row(`<span class="no">${st}</span>`));
-  else if(h){const today=h[(new Date().getDay()+6)%7]||'';
-    out.push(`<details><summary>${now===undefined?'':now?'<span class="ok">營業中</span>　':'<span class="no">休息中</span>　'}${esc(today)}</summary><div>${h.map(esc).join('<br>')}</div></details>`)}
+  if(d.rating)return `<div class="row"><span class="st">★ ${d.rating.toFixed(1)}</span>（${(d.userRatingCount||0).toLocaleString()} 則評論）${type?'・'+type:''}</div>`;
+  return type?`<div class="row">${type}</div>`:'';
+}
+function detHTML(d){
+  const url=safeUrl,row=x=>`<div class="row">${x}</div>`,out=[];
+  out.push(ratingHTML(d));
+  out.push(hoursHTML(d));
   if(d.nationalPhoneNumber)out.push(row(`電話 <a href="tel:${esc(d.nationalPhoneNumber.replace(/[^\d+#]/g,''))}">${esc(d.nationalPhoneNumber)}</a>`));
   const links=[url(d.websiteUri)&&`<a target="_blank" rel="noopener" href="${url(d.websiteUri)}">官方網站</a>`,
     url(d.googleMapsUri)&&`<a target="_blank" rel="noopener" href="${url(d.googleMapsUri)}">評論與照片（Google 地圖）</a>`].filter(Boolean);
@@ -347,8 +357,8 @@ async function fillDet(pop,el,find){
   relayout(pop);
 }
 map.on('popupopen',({popup:pop})=>{
-  const el=pop.getElement().querySelector('.det');if(!el)return;
-  const b=el.querySelector('button');if(!b)return;
+  const b=pop.getElement().querySelector('.det button');if(!b)return;
+  const el=b.closest('.det');
   b.onclick=e=>{e.stopPropagation(); // 按鈕會被換掉，Leaflet 判斷不到它在視窗內，要自己擋下
     const {n,la,lo}=b.dataset;fillDet(pop,el,async()=>{
     if(places[n])return places[n];
@@ -359,6 +369,40 @@ map.on('popupopen',({popup:pop})=>{
     return s.id;
   })};
 });
+
+// ── 點地圖上的其他店家（Google 圖示）：顯示評分、營業時間和 Google 地圖連結 ──
+const POI_ZOOM=16; // 放大到這一級以上才能點，避免平常點地圖就扣次數
+let poiTimer,poiSeq=0;
+const poiPop=L.popup({maxWidth:280,minWidth:210,autoPanPaddingTopLeft:[12,78]});
+map.on('click',e=>{
+  clearTimeout(poiTimer);
+  if(!map.baseState.google||map.getZoom()<POI_ZOOM)return;
+  poiTimer=setTimeout(()=>findPoi(e.latlng),280); // 等一下，避免把雙擊放大當成點選
+});
+map.on('dblclick zoomstart movestart',()=>clearTimeout(poiTimer));
+async function findPoi(at){
+  const seq=++poiSeq,mpp=143000/2**map.getZoom();
+  // 圖示畫在實際位置上方，所以比對時往下修正 10 像素
+  const c=map.containerPointToLatLng(map.latLngToContainerPoint(at).add([0,10]));
+  try{
+    const list=await googleNearby(c,Math.max(10,36*mpp));
+    if(seq!==poiSeq||!list.length)return;
+    list.forEach((p,i)=>p.o=map.distance(c,[p.lat,p.lng])/mpp+i*5); // 近的、知名的優先
+    list.sort((a,b)=>a.o-b.o);openPoi(list,0);
+  }catch(e){console.warn('附近店家查詢失敗',e);if(e.quota)toast('今天的點選查詢次數已用完，明天會恢復')}
+}
+async function openPoi(list,i){
+  const p=list[i],oth=list.map((x,j)=>j).filter(j=>j!==i).slice(0,3),u=safeUrl(p.url);
+  poiPop.setLatLng([p.lat,p.lng]).setContent(`<div class="pop"><strong>${esc(p.name)}</strong><div class="det poi">載入評分與營業時間…</div>`+
+    (u?`<a class="go" target="_blank" rel="noopener" href="${u}">在 Google 地圖開啟</a>`:'')+
+    (oth.length?`<div class="oth">不是這間？${oth.map(j=>`<button type="button" data-j="${j}">${esc(list[j].name)}</button>`).join('')}</div>`:'')+'</div>');
+  poiPop.openOn(map);
+  const box=poiPop.getElement(),o=box.querySelector('.oth'),h=box.querySelector('.poi');
+  if(o)o.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(b)openPoi(list,+b.dataset.j)};
+  try{const d=await googlePlace(p.id);h.innerHTML=ratingHTML(d)+(hoursHTML(d)||'<div class="row">Google 沒有營業時間資料</div>')}
+  catch(e){console.warn('營業時間載入失敗',e);h.textContent=e.quota?'今天的查詢次數已用完，評分和營業時間請點下方連結查看':'評分與營業時間暫時無法載入'}
+  if(h.isConnected)relayout(poiPop);
+}
 
 // ── 搜尋地點：標出位置，清單改依離這裡的距離排序 ──
 let spot=null;
