@@ -25,10 +25,10 @@ h1{font-size:19px;font-weight:700}
 #count{margin-left:auto;font-size:14px;color:var(--sub)}
 main{flex:1;position:relative;min-height:0}
 #map{position:absolute;inset:0;background:#cbd5e1;z-index:0}
-.fabs{position:absolute;right:14px;bottom:28px;z-index:5;display:flex;flex-direction:column;gap:12px}
-.fab{width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;position:relative;box-shadow:0 3px 12px rgba(0,0,0,.35)}
-.fab svg{width:24px;height:24px}
-.fab b{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;border-radius:11px;background:var(--on);color:#052e13;font-size:13px;line-height:21px}
+.fabs{position:absolute;right:14px;bottom:34px;z-index:5;display:flex;flex-direction:column;gap:12px}
+.fab{width:76px;height:76px;border-radius:20px;align-content:center;gap:3px;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;position:relative;box-shadow:0 3px 12px rgba(0,0,0,.35)}
+.fab svg{width:32px;height:32px}
+.fab b{position:absolute;top:-7px;right:-7px;min-width:26px;height:26px;border-radius:13px;background:var(--on);color:#052e13;font-size:16px;line-height:26px}
 #find{position:absolute;top:12px;left:12px;z-index:5;width:min(420px,calc(100% - 24px));display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px rgba(0,0,0,.35)}
 #find input{flex:1;min-width:0;font-size:16px;padding:12px 4px 12px 14px;background:none;border:0;outline:0}
 #find input::placeholder{color:var(--sub)}
@@ -114,8 +114,7 @@ h3{font-size:14px;color:var(--sub);margin:18px 0 8px}
 /* 手機版：字和按鈕放大（搜尋框維持原樣） */
 @media(max-width:899px){
   .leaflet-tooltip.nm{font-size:16px;padding:5px 10px}
-  .fab{width:68px;height:68px}.fab svg{width:32px;height:32px}
-  .fab b{min-width:26px;height:26px;line-height:26px;border-radius:13px;font-size:16px}
+  .fab{width:84px;height:84px;font-size:18px}.fab svg{width:36px;height:36px}
   .cl{font-size:17px}
   #sug li{font-size:18px;padding:13px 14px}#sug small{font-size:16px}
   #count{font-size:17px}
@@ -146,8 +145,8 @@ h3{font-size:14px;color:var(--sub);margin:18px 0 8px}
     <div id="rows"></div>
   </div></section>
   <div class="fabs">
-    <button class="fab" id="loc" aria-label="移到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round"><path d="M3 4l18 7-8 2-3 8z"/></svg></button>
-    <button class="fab" id="fbtn" aria-label="篩選"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18l-7 9v7l-4-2v-5z"/></svg><b id="fnum"></b></button>
+    <button class="fab" id="loc" aria-label="移到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round"><path d="M3 4l18 7-8 2-3 8z"/></svg>定位</button>
+    <button class="fab" id="fbtn" aria-label="篩選"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18l-7 9v7l-4-2v-5z"/></svg>篩選<b id="fnum"></b></button>
   </div>
   <div id="toast" role="status" hidden></div>
 </main>
