@@ -18,7 +18,8 @@ function googleReady(){
 }
 
 // 底圖：先顯示 OpenStreetMap，Google 圖磚確實載入後才換過去；沒填金鑰、載入失敗或金鑰無效就維持 OpenStreetMap
-function addBaseMap(map){
+// shopsFrom：放大到這一級以上才顯示 Google 的店家圖示（學校、公園、醫院等地標一直都有）；不給就一律顯示
+function addBaseMap(map,{shopsFrom=0}={}){
   const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
     attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   const state=map.baseState={google:false,failed:false};
@@ -32,7 +33,13 @@ function addBaseMap(map){
     gmScript('https://unpkg.com/leaflet.gridlayer.googlemutant@0.14.1/dist/Leaflet.GoogleMutant.js','sha384-KjtN2k5BmItwm/9RNbodjINlsn1Z6ylCyF1JfHLtZIwhfNmZuxCn8pGJOXGReEJr')
   ]).then(()=>{
     if(state.failed)return;
-    gm=L.gridLayer.googleMutant({type:'roadmap',maxZoom:19});
+    const styles=()=>map.getZoom()<shopsFrom?[{featureType:'poi.business',stylers:[{visibility:'off'}]}]:[];
+    gm=L.gridLayer.googleMutant({type:'roadmap',maxZoom:19,styles:styles()});
+    let hidden=map.getZoom()<shopsFrom;
+    if(shopsFrom)map.on('zoomend',()=>{
+      const h=map.getZoom()<shopsFrom;
+      if(gm&&gm._mutant&&h!==hidden){hidden=h;gm._mutant.setOptions({styles:styles()})}
+    });
     gm.on('load',()=>{if(!state.failed){state.google=true;map.removeLayer(osm)}});
     gm.addTo(map);
   }).catch(useOSM);

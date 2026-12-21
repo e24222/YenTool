@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script src="config.js"></script>
-<script src="basemap.js?v=6"></script>
+<script src="basemap.js?v=7"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0f172a;--panel:#1a2440;--line:#33405f;--text:#f1f5f9;--sub:#a3b0c8;--on:#22c55e}
@@ -189,7 +189,8 @@ const NEAR=100; // 店家相距多少公尺內才合併成數字
 const NAMES=14; // 放大到這一級(約幾個街區)才顯示機廳店名，避免太亂
 const map=L.map('map',{zoomControl:false}).setView([23.75,120.95],innerWidth<600?7:8);
 map.setMaxZoom(19);
-addBaseMap(map);
+const SHOPS=17; // 放大到這一級才顯示、也才能點 Google 的其他店家
+addBaseMap(map,{shopsFrom:SHOPS});
 const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:z=>z>=12?Math.min(18,NEAR*2**z/143000):z>=10?22:42, // 市區大小以上：相距 NEAR 公尺內、圖釘又疊到才合併（143000/2^z 是台灣緯度每像素的公尺數）
  
   iconCreateFunction:c=>{const n=c.getChildCount(),s=n<10?36:n<50?42:50;return L.divIcon({html:n,className:'cl'+(c.getAllChildMarkers().every(m=>m.gym)?' gym':''),iconSize:[s,s]})}}).addTo(map);
@@ -371,12 +372,11 @@ map.on('popupopen',({popup:pop})=>{
 });
 
 // ── 點地圖上的其他店家（Google 圖示）：顯示評分、營業時間和 Google 地圖連結 ──
-const POI_ZOOM=16; // 放大到這一級以上才能點，避免平常點地圖就扣次數
 let poiTimer,poiSeq=0;
 const poiPop=L.popup({maxWidth:280,minWidth:210,autoPanPaddingTopLeft:[12,78]});
 map.on('click',e=>{
   clearTimeout(poiTimer);
-  if(!map.baseState.google||map.getZoom()<POI_ZOOM)return;
+  if(!map.baseState.google||map.getZoom()<SHOPS)return;
   poiTimer=setTimeout(()=>findPoi(e.latlng),280); // 等一下，避免把雙擊放大當成點選
 });
 map.on('dblclick zoomstart movestart',()=>clearTimeout(poiTimer));
