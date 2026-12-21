@@ -186,7 +186,7 @@ try{const o=JSON.parse(localStorage.getItem(KEY));
 let shops=[],shown=[],me=null;
 
 const NEAR=100; // 店家相距多少公尺內才合併成數字
-const NAMES=13; // 放大到這一級(約半個市區)才顯示機廳店名，避免太亂
+const NAMES=14; // 放大到這一級(約幾個街區)才顯示機廳店名，避免太亂
 const map=L.map('map',{zoomControl:false}).setView([23.75,120.95],innerWidth<600?7:8);
 map.setMaxZoom(19);
 addBaseMap(map);
