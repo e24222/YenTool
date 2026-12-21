@@ -184,12 +184,13 @@ try{const o=JSON.parse(localStorage.getItem(KEY));
   if(o&&Array.isArray(o.on))F={mode:o.mode==='all'?'all':'any',on:o.on.filter(k=>FG.some(g=>g.k===k))}}catch(e){}
 let shops=[],shown=[],me=null;
 
-const SPLIT=12; // 縮放到這一級(約整個台中市區)以上就不合併成數字
-const NAMES=13; // 再放大一級才顯示機廳店名，避免太亂
+const NEAR=100; // 店家相距多少公尺內才合併成數字
+const NAMES=13; // 放大到這一級(約半個市區)才顯示機廳店名，避免太亂
 const map=L.map('map',{zoomControl:false}).setView([23.75,120.95],innerWidth<600?7:8);
 map.setMaxZoom(19);
 addBaseMap(map);
-const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:z=>z>=10?22:42,disableClusteringAtZoom:SPLIT,
+const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:z=>z>=12?Math.min(18,NEAR*2**z/143000):z>=10?22:42, // 市區大小以上：相距 NEAR 公尺內、圖釘又疊到才合併（143000/2^z 是台灣緯度每像素的公尺數）
+ 
   iconCreateFunction:c=>{const n=c.getChildCount(),s=n<10?36:n<50?42:50;return L.divIcon({html:n,className:'cl'+(c.getAllChildMarkers().every(m=>m.gym)?' gym':''),iconSize:[s,s]})}}).addTo(map);
 
 const is24=o=>/^00[：:]00[～~]24[：:]00$/.test(o||'');
@@ -215,38 +216,51 @@ function build(d){
     .bindPopup(()=>popup(s),{maxWidth:290,minWidth:230,autoPanPaddingTopLeft:[12,78]});s.mk.gym=!!s.m.wg});
   $('upd').textContent=d.arc_updated?`機廳資料更新於 ${d.arc_updated}。`:'';
 }
-// 店名標籤：依序試上、右、左、下，都會撞到其他標籤或圖釘就先不顯示，放大後自然出現
+// 店名標籤：依序試上、右、左、下，都會撞到其他標籤或圖釘就先不顯示，放大後自然出現。合併的數字也會標出裡面的機廳
 const ctx=document.createElement('canvas').getContext('2d');
-const POS={top:[0,-34],right:[17,-15],left:[-17,-15],bottom:[0,4]};
+const PIN={top:[0,-34],right:[17,-15],left:[-17,-15],bottom:[0,4]},NUM={top:[0,-22],right:[22,0],left:[-22,0],bottom:[0,22]};
+let tipped=new Set();
 function labels(){
-  const on=map.getZoom()>=NAMES,b=map.getBounds().pad(.1);
-  const big=innerWidth<900; // 要和 CSS 的 .nm 字級一致
+  const b=map.getBounds().pad(.1),big=innerWidth<900,items=[]; // big 要和 CSS 的 .nm 字級一致
   ctx.font=`700 ${big?16:13}px `+getComputedStyle(document.body).fontFamily;
-  const vis=[];
-  shops.forEach(s=>{if(on&&map.hasLayer(s.mk)&&b.contains(s.mk.getLatLng()))vis.push({s,p:map.latLngToLayerPoint(s.mk.getLatLng())});else s.mk.unbindTooltip()});
-  const pinBox=({p})=>[p.x-13,p.y-32,p.x+13,p.y];
-  const used=vis.filter(v=>!v.s.m.wg).map(pinBox),gyms=vis.filter(v=>v.s.m.wg).map(pinBox);
+  if(map.getZoom()>=NAMES)cluster._featureGroup.eachLayer(mk=>{
+    if(!b.contains(mk.getLatLng()))return;
+    const p=map.latLngToLayerPoint(mk.getLatLng()),group=!!mk.getAllChildMarkers;
+    const arc=(group?mk.getAllChildMarkers():[mk]).filter(m=>!m.gym).map(m=>m.options.title);
+    items.push({mk,p,pos:group?NUM:PIN,name:arc.length?arc[0]+(arc.length>1?` 等 ${arc.length} 間機廳`:''):'', // 健身房不顯示店名
+      box:group?[p.x-20,p.y-20,p.x+20,p.y+20]:[p.x-13,p.y-32,p.x+13,p.y]});
+  });
+  const used=items.filter(v=>v.name).map(v=>v.box),gyms=items.filter(v=>!v.name).map(v=>v.box),next=new Set();
   const o=map.containerPointToLayerPoint([0,0]),z=map.getSize();
   const inView=q=>q[0]>=o.x+4&&q[2]<=o.x+z.x-4;
   const hit=(a,c)=>a[0]<c[2]&&a[2]>c[0]&&a[1]<c[3]&&a[3]>c[1];
-  vis.forEach(({s,p})=>{
-    if(s.m.wg){s.mk.unbindTooltip();return} // 健身房只留圖釘，避免畫面太亂；點圖釘仍可看名稱
-    const w=ctx.measureText(s.n).width+(big?28:24),h=big?36:30;let ok=null;
+  items.forEach(({mk,p,pos,name})=>{
+    if(!name)return;
+    const w=ctx.measureText(name).width+(big?28:24),h=big?36:30;let ok=null;
     // 先找完全不擋、也不會被螢幕左右邊切掉的位置；沒有的話允許蓋到健身房圖釘，但不蓋機廳和其他店名
     for(const [avoid,whole] of [[[...used,...gyms],true],[used,true],[[...used,...gyms],false],[used,false]]){
-      for(const d in POS){
-        const [ox,oy]=POS[d],x=p.x+ox,y=p.y+oy;
+      for(const d in pos){
+        const x=p.x+pos[d][0],y=p.y+pos[d][1];
         const l=d==='right'?x:d==='left'?x-w:x-w/2,t=d==='top'?y-h:d==='bottom'?y:y-h/2;
         const q=[l,t,l+w,t+h];
         if((!whole||inView(q))&&!avoid.some(u=>hit(q,u))){ok=d;used.push(q);break}
       }
       if(ok)break;
     }
-    const cur=s.mk.getTooltip();
-    if(cur&&cur.options.direction===ok)return;
-    s.mk.unbindTooltip();
-    if(ok)s.mk.bindTooltip(esc(s.n),{permanent:true,interactive:true,direction:ok,className:'nm',offset:POS[ok],opacity:1});
+    if(!ok)return;
+    next.add(mk);
+    const cur=mk.getTooltip();
+    if(cur&&cur.options.direction===ok&&cur.getContent()===esc(name))return;
+    mk.unbindTooltip();
+    mk.bindTooltip(esc(name),{permanent:true,interactive:true,direction:ok,className:'nm',offset:pos[ok],opacity:1});
+    // 點合併數字旁的店名：只有一間機廳就直接開啟，多間就放大拆開
+    if(mk.getAllChildMarkers)mk.getTooltip().on('click',()=>{
+      const arcs=shops.filter(s=>!s.m.wg&&mk.getAllChildMarkers().includes(s.mk));
+      if(arcs.length===1)openShop(arcs[0]);else if(map.getZoom()<map.getMaxZoom())mk.zoomToBounds({padding:[40,40]});else mk.spiderfy();
+    });
   });
+  tipped.forEach(mk=>{if(!next.has(mk))mk.unbindTooltip()});
+  tipped=next;
 }
 map.on('zoomend moveend',()=>setTimeout(labels,0));
 cluster.on('animationend',labels);
@@ -260,7 +274,7 @@ function rows(){
 }
 function render(){
   shown=shops.filter(s=>F.on.length&&(F.mode==='all'?F.on.every(k=>has(s,k)):F.on.some(k=>has(s,k))));
-  shops.forEach(s=>s.mk.unbindTooltip());cluster.clearLayers();cluster.addLayers(shown.map(s=>s.mk));labels();
+  tipped.forEach(mk=>mk.unbindTooltip());tipped=new Set();cluster.clearLayers();cluster.addLayers(shown.map(s=>s.mk));labels();
   $('count').textContent=shown.length+' 間';
   $('fnum').textContent=F.on.length;
   $('apply').textContent=F.on.length?`顯示 ${shown.length} 間`:'請至少勾選一種機台';
