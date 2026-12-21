@@ -86,13 +86,6 @@ async function googleSuggest(input,near){
   return list;
 }
 
-// 某一點周圍的地點，知名度高的在前。回傳 [{id,name,lat,lng}]
-async function googleNearby(at,radius){
-  const j=await placesCall('places:searchNearby','places.id,places.displayName,places.location',
-    {languageCode:'zh-TW',regionCode:'tw',maxResultCount:8,locationRestriction:{circle:{center:{latitude:at.lat,longitude:at.lng},radius}}});
-  return (j.places||[]).map(p=>({id:p.id,name:p.displayName.text,lat:p.location.latitude,lng:p.location.longitude}));
-}
-
 // 地點詳情（評分、電話、營業時間）。同一次開頁內不重複查
 const detCache=new Map();
 async function googlePlace(id){

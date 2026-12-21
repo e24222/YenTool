@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
 <script src="config.js"></script>
-<script src="basemap.js?v=4"></script>
+<script src="basemap.js?v=5"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0f172a;--panel:#1a2440;--line:#33405f;--text:#f1f5f9;--sub:#a3b0c8;--on:#22c55e}
@@ -51,9 +51,8 @@ main{flex:1;position:relative;min-height:0}
 .det .row{margin-top:4px}.det .st{color:#fbbf24;font-weight:700}.det .ok{color:#4ade80}.det .no{color:#f87171}
 .leaflet-popup-content .det a{color:#93c5fd}
 .det summary{cursor:pointer;margin-top:4px}.det summary~div{color:var(--sub)}
-.det button,.oth button{font:inherit;color:#93c5fd;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px;margin:6px 6px 0 0;text-align:left}
+.det button{font:inherit;color:#93c5fd;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px;margin:6px 6px 0 0;text-align:left}
 .det button{margin:0;width:100%;text-align:center}
-.oth{margin-top:10px;color:var(--sub)}
 .near{margin-top:6px}.near b{font-weight:700}
 #list{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:14px 16px 100px}
 .wrap{max-width:760px;margin:0 auto}
@@ -201,7 +200,7 @@ function popup(s){
    G.filter(g=>s.m[g.k]).map(g=>{const x=s.m[g.k];
      const d=g.k==='wg'?x.t:[x.fr||(g.k==='mai'?g.v:''),x.cnt?x.cnt+' 台':'',x.pay].filter(Boolean).join('・');
      return `<div class="m"><span class="tag" style="--c:${g.c}">${g.n}</span>${esc(d)}</div>`}).join('')+
-   detBtn(s.n,s.la,s.lo)+`<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.la},${s.lo}">Google 地圖導航</a></div>`;
+   (s.m.wg?'':detBtn(s.n,s.la,s.lo))+`<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.la},${s.lo}">Google 地圖導航</a></div>`;
 }
 function build(d){
   const by=new Map();
@@ -302,9 +301,7 @@ $('loc').onclick=()=>{
     map.setView(me,13);rows();
   },()=>toast('無法取得位置，請確認已允許定位權限'),{enableHighAccuracy:true,timeout:10000});
 };
-// ── 地點詳情（Google 評分、電話、營業時間）──
-// 搜尋到或點地圖選到的地點自動載入；機廳與健身房按按鈕才查，節省每日次數
-const detAuto=id=>`<div class="det" data-id="${esc(id)}"></div>`;
+// ── 機廳詳情（Google 評分、電話、營業時間）：按按鈕才查，節省每日次數 ──
 const detBtn=(n,la,lo)=>`<div class="det"><button type="button" data-n="${esc(n)}" data-la="${la}" data-lo="${lo}">看評分、電話、營業時間</button></div>`;
 function detHTML(d){
   const h=d.regularOpeningHours&&d.regularOpeningHours.weekdayDescriptions,now=d.currentOpeningHours&&d.currentOpeningHours.openNow;
@@ -332,7 +329,6 @@ async function fillDet(pop,el,find){
 }
 map.on('popupopen',({popup:pop})=>{
   const el=pop.getElement().querySelector('.det');if(!el)return;
-  if(el.dataset.id)return fillDet(pop,el,async()=>el.dataset.id);
   const b=el.querySelector('button');if(!b)return;
   b.onclick=e=>{e.stopPropagation(); // 按鈕會被換掉，Leaflet 判斷不到它在視窗內，要自己擋下
     const {n,la,lo}=b.dataset;fillDet(pop,el,async()=>{
@@ -344,42 +340,13 @@ map.on('popupopen',({popup:pop})=>{
   })};
 });
 
-// ── 點地圖上的地點（Google 圖示）：找出點擊處附近的地點並列出詳情 ──
-let poiTimer,poiSeq=0;
-const poiPop=L.popup({maxWidth:300,minWidth:230,autoPanPaddingTopLeft:[12,78]});
-map.on('click',e=>{
-  clearTimeout(poiTimer);
-  if(!map.baseState.google||map.getZoom()<15)return;
-  poiTimer=setTimeout(()=>findPoi(e.latlng),280); // 等一下，避免把雙擊放大當成點選
-});
-map.on('dblclick zoomstart movestart',()=>clearTimeout(poiTimer));
-async function findPoi(at){
-  const seq=++poiSeq,mpp=156543*Math.cos(at.lat*Math.PI/180)/2**map.getZoom();
-  // 圖示畫在實際位置上方，所以比對時往下修正 10 像素
-  const c=map.containerPointToLatLng(map.latLngToContainerPoint(at).add([0,10]));
-  try{
-    const list=await googleNearby(c,Math.max(12,40*mpp));
-    if(seq!==poiSeq||!list.length)return;
-    list.forEach((p,i)=>p.o=map.distance(c,[p.lat,p.lng])/mpp+i*5); // 近的、知名的優先
-    list.sort((a,b)=>a.o-b.o);openPoi(list,0);
-  }catch(e){console.warn('附近地點查詢失敗',e);if(e.quota)toast('今天的點選查詢次數已用完，明天會恢復')}
-}
-function openPoi(list,i){
-  const p=list[i],at=L.latLng(p.lat,p.lng),oth=list.map((x,j)=>j).filter(j=>j!==i).slice(0,4);
-  poiPop.setLatLng(at).setContent(spotPopup(p.name,'',at,false,detAuto(p.id),
-    oth.length?`<div class="oth">旁邊的地點<br>${oth.map(j=>`<button type="button" data-j="${j}">${esc(list[j].name)}</button>`).join('')}</div>`:''));
-  map.closePopup(poiPop);poiPop.openOn(map);
-  const o=poiPop.getElement().querySelector('.oth');
-  if(o)o.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(b)openPoi(list,+b.dataset.j)};
-}
-
 // ── 搜尋地點：標出位置，清單改依離這裡的距離排序 ──
 let spot=null;
 const km=m=>m<1000?Math.round(m/10)*10+' 公尺':(m/1000).toFixed(1)+' 公里';
 function nearest(at,gym){return shown.filter(s=>!!s.m.wg===gym).map(s=>({s,d:map.distance(at,[s.la,s.lo])})).sort((a,b)=>a.d-b.d)[0]}
-function spotPopup(name,addr,at,rough,det,after=''){
+function spotPopup(name,addr,at,rough){
   const row=(t,x)=>x?`<div class="near">${t}：<b>${esc(x.s.n)}</b>（${km(x.d)}）</div>`:'';
-  return `<div class="pop"><strong>${esc(name)}</strong><div class="ad">${esc(addr)}</div>${rough?'<div style="color:#fbbf24">⚠ 只找到相近的結果，請核對上面的地址</div>':''}${det||''}${row('最近機廳',nearest(at,false))}${row('最近健身房',nearest(at,true))}<div class="ad" style="margin:8px 0 0">直線距離，依目前篩選</div>${after}</div>`;
+  return `<div class="pop"><strong>${esc(name)}</strong><div class="ad">${esc(addr)}</div>${rough?'<div style="color:#fbbf24">⚠ 只找到相近的結果，請核對上面的地址</div>':''}${row('最近機廳',nearest(at,false))}${row('最近健身房',nearest(at,true))}<div class="ad" style="margin:8px 0 0">直線距離，依目前篩選</div></div>`;
 }
 async function findPlace(q){
   try{const g=await googleGeocode(q);if(g)return {...g,rough:g.partial};return null}
@@ -437,15 +404,15 @@ $('place').onkeydown=e=>{
 };
 $('find').onsubmit=e=>{e.preventDefault();locate(false)};
 // 把找到的地點標在地圖上
-function putSpot(name,g,id){
+function putSpot(name,g){
   sugSeq++;closeSug();clearSpot();const at=me=L.latLng(g.lat,g.lng);
   spot=L.marker(at,{zIndexOffset:2000,title:name,icon:L.divIcon({className:'spot',iconSize:[30,30],iconAnchor:[15,36],popupAnchor:[0,-34]})}).addTo(map)
-    .bindPopup(()=>spotPopup(name,g.name,at,g.rough,id?detAuto(id):detBtn(name,g.lat,g.lng)),{maxWidth:290,minWidth:220,autoPanPaddingTopLeft:[12,78]});
+    .bindPopup(()=>spotPopup(name,g.name,at,g.rough),{maxWidth:290,minWidth:220,autoPanPaddingTopLeft:[12,78]});
   $('place').blur();map.setView(at,g.type==='APPROXIMATE'?13:15,{animate:false});spot.openPopup();rows();
 }
 async function goPlace(p){
   $('findgo').disabled=true;
-  try{const g=await googleGeocode({placeId:p.id});if(!g)throw new Error('沒有位置');putSpot(p.name,g,p.id)}
+  try{const g=await googleGeocode({placeId:p.id});if(!g)throw new Error('沒有位置');putSpot(p.name,g)}
   catch(e){console.warn(e);await locate(true)}
   finally{$('findgo').disabled=false}
 }
