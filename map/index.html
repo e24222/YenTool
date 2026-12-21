@@ -98,6 +98,12 @@ h3{font-size:14px;color:var(--sub);margin:18px 0 8px}
 /* 放在 arcade/ 整合頁裡時：標題列收起來，只留店數 */
 .embed header{position:absolute;left:12px;bottom:88px;z-index:6;padding:5px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
 .embed header a,.embed h1{display:none}
+/* 電腦版：上方 60px 留給整合頁的頁籤，搜尋列放在頁籤右邊，不擋地圖 */
+@media(min-width:900px){
+  .embed body{padding-top:60px}
+  .embed #find{top:-53px;left:calc(50% + 196px);width:min(420px,calc(50% - 212px));box-shadow:none}
+  .embed #toast{top:14px}
+}
 </style>
 <script>if(self!==top)document.documentElement.classList.add('embed')</script>
 </head>

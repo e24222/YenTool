@@ -19,6 +19,14 @@ main{flex:1;min-height:0;position:relative}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0f172a}
 iframe[hidden]{display:none}
 @media(min-width:600px){header::after{content:'';width:70px}}
+/* 電腦版：地圖頁框延伸到最上方，讓它自己的搜尋列排在頁籤右邊（位置見 map/index.html 的 .embed） */
+@media(min-width:900px){
+  header{position:absolute;inset:0 0 auto;height:60px;z-index:2;pointer-events:none}
+  header>*{pointer-events:auto}
+  header::after{content:none}
+  .tabs{position:absolute;left:50%;transform:translateX(-50%);width:360px}
+  #f-radar{top:60px;height:calc(100% - 60px)}
+}
 </style>
 </head>
 <body>
