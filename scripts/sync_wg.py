@@ -46,7 +46,8 @@ def fetch_club(slug):
         if slug in COORD_FIXES:
             la, lo = COORD_FIXES[slug]
         else:
-            c = re.search(r'@(2[0-5]\.\d+),(12[0-2]\.\d+)', h)
+            # 連結裡 !3d/!4d 才是圖釘位置;@lat,lng 只是地圖畫面中心,常偏約 220 公尺,甚至好幾公里
+            c = re.search(r'!3d(2[0-5]\.\d+)!4d(12[0-2]\.\d+)', h) or re.search(r'@(2[0-5]\.\d+),(12[0-2]\.\d+)', h)
             if c:
                 la, lo = float(c.group(1)), float(c.group(2))
             else:
