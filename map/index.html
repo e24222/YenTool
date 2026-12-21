@@ -104,6 +104,23 @@ h3{font-size:14px;color:var(--sub);margin:18px 0 8px}
   .embed #find{top:-53px;left:calc(50% + 196px);width:min(420px,calc(50% - 212px));box-shadow:none}
   .embed #toast{top:14px}
 }
+/* 手機版：字和按鈕放大（搜尋框維持原樣） */
+@media(max-width:899px){
+  .leaflet-tooltip.nm{font-size:16px;padding:5px 10px}
+  .fab{width:68px;height:68px}.fab svg{width:32px;height:32px}
+  .fab b{min-width:26px;height:26px;line-height:26px;border-radius:13px;font-size:16px}
+  .cl{font-size:17px}
+  #sug li{font-size:18px;padding:13px 14px}#sug small{font-size:16px}
+  #count{font-size:17px}
+  nav button{font-size:19px;padding:15px}
+  .shop{padding:17px 4px}.shop strong{font-size:20px}.shop small{font-size:17px}.tag{font-size:16px;padding:3px 9px}
+  .leaflet-popup-content{font-size:17px}.pop strong{font-size:20px}.leaflet-popup-content a.go{padding:13px}
+  h2{font-size:23px}h3{font-size:18px}.link{font-size:18px}
+  .opt{padding:15px 12px}.opt span{font-size:18px}.opt small{font-size:16px}.opt input{width:24px;height:24px}
+  .apply{font-size:20px;padding:16px;position:sticky;bottom:0}.src{font-size:15px}
+  #toast{font-size:17px}
+  .embed header{bottom:96px}
+}
 </style>
 <script>if(self!==top)document.documentElement.classList.add('embed')</script>
 </head>
@@ -197,22 +214,25 @@ const ctx=document.createElement('canvas').getContext('2d');
 const POS={top:[0,-34],right:[17,-15],left:[-17,-15],bottom:[0,4]};
 function labels(){
   const on=map.getZoom()>=SPLIT,b=map.getBounds().pad(.1);
-  ctx.font='700 13px '+getComputedStyle(document.body).fontFamily;
+  const big=innerWidth<900; // 要和 CSS 的 .nm 字級一致
+  ctx.font=`700 ${big?16:13}px `+getComputedStyle(document.body).fontFamily;
   const vis=[];
   shops.forEach(s=>{if(on&&map.hasLayer(s.mk)&&b.contains(s.mk.getLatLng()))vis.push({s,p:map.latLngToLayerPoint(s.mk.getLatLng())});else s.mk.unbindTooltip()});
   const pinBox=({p})=>[p.x-13,p.y-32,p.x+13,p.y];
   const used=vis.filter(v=>!v.s.m.wg).map(pinBox),gyms=vis.filter(v=>v.s.m.wg).map(pinBox);
+  const o=map.containerPointToLayerPoint([0,0]),z=map.getSize();
+  const inView=q=>q[0]>=o.x+4&&q[2]<=o.x+z.x-4;
   const hit=(a,c)=>a[0]<c[2]&&a[2]>c[0]&&a[1]<c[3]&&a[3]>c[1];
   vis.forEach(({s,p})=>{
     if(s.m.wg){s.mk.unbindTooltip();return} // 健身房只留圖釘，避免畫面太亂；點圖釘仍可看名稱
-    const w=ctx.measureText(s.n).width+24,h=30;let ok=null;
-    // 先找完全不擋的位置；沒有的話允許蓋到健身房圖釘，但不蓋機廳和其他店名
-    for(const avoid of [[...used,...gyms],used]){
+    const w=ctx.measureText(s.n).width+(big?28:24),h=big?36:30;let ok=null;
+    // 先找完全不擋、也不會被螢幕左右邊切掉的位置；沒有的話允許蓋到健身房圖釘，但不蓋機廳和其他店名
+    for(const [avoid,whole] of [[[...used,...gyms],true],[used,true],[[...used,...gyms],false],[used,false]]){
       for(const d in POS){
         const [ox,oy]=POS[d],x=p.x+ox,y=p.y+oy;
         const l=d==='right'?x:d==='left'?x-w:x-w/2,t=d==='top'?y-h:d==='bottom'?y:y-h/2;
         const q=[l,t,l+w,t+h];
-        if(!avoid.some(u=>hit(q,u))){ok=d;used.push(q);break}
+        if((!whole||inView(q))&&!avoid.some(u=>hit(q,u))){ok=d;used.push(q);break}
       }
       if(ok)break;
     }
