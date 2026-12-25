@@ -381,7 +381,7 @@ const DAYS = [
   },
   {
     id:'lower-b', label:'下肢 B', sublabel:'後鏈主',
-    principle:'六角槓硬舉4組8下（重新開始先用輕重量）／其餘3組12下／核心3組15下',
+    principle:'六角槓硬舉4組8下（重新開始先用輕重量）／其餘3組12下／核心3組左右各10–12下',
     skipNote:'★ 忙或沒恢復可跳過這天',
     warmup:'lower',
     exercises:[
@@ -394,9 +394,10 @@ const DAYS = [
       {id:'lb2', name:'腿後勾機',
         cue:'位置從上到下3~4',
         defaultSets:[{c:1,r:12},{c:2,r:12}]},
-      {id:'lb3', name:'卷腹機',
-        cue:'高___格',
-        defaultSets:[{c:3,r:15}]},
+      // 原本是卷腹機（id lb3），紀錄仍留在雲端 workout/lb3，不要重複使用這個 id
+      {id:'lb4', name:'滑輪抗旋轉推（Pallof Press）', isNew:true,
+        cue:'滑輪調胸口高，側身站；雙手從胸前推直停2秒，身體不被拉轉；左右各做完算一組，重量填單邊',
+        defaultSets:[{c:3,r:12}]},
     ]
   }
 ];
